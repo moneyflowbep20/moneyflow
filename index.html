@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>MoneyFlow — إدارة وتوزيع أرباح المحفظة</title>
+<meta name="claude:search" content="MoneyFlow: تطبيق ويب عربي بوضع داكن لإدارة محفظة استثمارية وتوزيع الأرباح. فيه واجهة للمستثمر لربط المحفظة الرقمية وعرض رأس المال والأرباح، ولوحة للمدير تحسب حصة الإدارة 30% وحصص المستثمرين 70% وتصدّر قائمة CSV. يشبه لوحات التداول والمحافظ المالية.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#0b0f17;--card:#131a26;--line:#223049;--txt:#e6edf7;--mut:#8a9bb5;--gold:#e5b84b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--txt);font-family:'Tajawal',Tahoma,Arial,sans-serif;min-height:100vh}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.inp{background:#0d1420;border:1px solid var(--line);border-radius:10px;padding:.55rem .75rem;width:100%;color:var(--txt);outline:none}
+.inp:focus{border-color:var(--gold)}
+.btn{border-radius:10px;padding:.55rem 1rem;font-weight:700;transition:.15s;cursor:pointer}
+.btn:hover{filter:brightness(1.12)}
+.gold{background:var(--gold);color:#1a1405}.ghost{background:#1b2536;color:var(--txt);border:1px solid var(--line)}
+.grn{background:#16a34a;color:#fff}.red{background:#b91c1c;color:#fff}
+.num{direction:ltr;unicode-bidi:embed;display:inline-block}
+.scroll-x{overflow-x:auto;max-width:100%}
+th{color:var(--mut);font-weight:500;text-align:right;padding:.6rem .75rem;white-space:nowrap}
+td{padding:.6rem .75rem;border-top:1px solid var(--line);white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useMemo}=React;
+const KEY='portfolio_v1';
+/* =====================================================================
+   ⚙️ إعداد Firebase — ضع بيانات مشروعك هنا (هذا هو المكان الوحيد)
+   1) console.firebase.google.com ← إنشاء مشروع ← Build ← Firestore Database ← Create database
+   2) Project settings ← Your apps ← أيقونة الويب </> ← انسخ قيم firebaseConfig إلى الأسفل
+   3) Firestore ← Rules ← الصق محتوى ملف firestore.rules ← Publish
+   إذا تُركت القيم YOUR_... يعمل التطبيق تلقائياً بوضع محلي (localStorage) كاحتياط.
+   ===================================================================== */
+const firebaseConfig={
+ apiKey:"YOUR_API_KEY",
+ authDomain:"YOUR_PROJECT_ID.firebaseapp.com",
+ projectId:"YOUR_PROJECT_ID",
+ storageBucket:"YOUR_PROJECT_ID.appspot.com",
+ messagingSenderId:"YOUR_SENDER_ID",
+ appId:"YOUR_APP_ID"
+};
+let fdb=null;
+if(typeof firebase!=='undefined'&&firebaseConfig.apiKey&&!firebaseConfig.apiKey.startsWith('YOUR_')){
+ try{firebase.initializeApp(firebaseConfig);fdb=firebase.firestore()}catch(e){console.error('Firebase init failed',e)}
+}
+const sha=async s=>{try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('mf:'+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'p:'+s}};
+const J=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
+const DEF={
+ settings:{adminWallet:'0x0000000000000000000000000000000000000000',network:'BNB Smart Chain (BEP20) — USDT',supportUrl:'https://t.me/your_support'},
+ investors:[
+  {id:'i1',createdAt:1,name:'أحمد',surname:'الخالدي',kyc:'verified',wallet:'0x1111111111111111111111111111111111111111',capital:5000,history:[{date:'2026-10-01',amount:210,type:'transfer'},{date:'2026-11-01',amount:175,type:'capital'}]},
+  {id:'i2',createdAt:2,name:'سارة',surname:'المنصوري',kyc:'verified',wallet:'0x2222222222222222222222222222222222222222',capital:3000,history:[{date:'2026-10-01',amount:126,type:'transfer'}]},
+  {id:'i3',createdAt:3,name:'خالد',surname:'العتيبي',kyc:'pending',wallet:'0x3333333333333333333333333333333333333333',capital:1000,history:[]}
+ ],distributions:[]};
+const load=()=>{try{const s=localStorage.getItem(KEY);if(s)return {distributions:[],...JSON.parse(s)}}catch(e){}return DEF};
+
+/* طبقة البيانات: Firestore لحظياً (onSnapshot) أو localStorage كاحتياط. نفس الواجهة: [db,setDb,status] */
+function useStore(){
+ const [db,setDbS]=useState(()=>fdb?{settings:DEF.settings,investors:[],distributions:[]}:load());
+ const [status,setStatus]=useState(fdb?'connecting':'local');
+ const ref=useRef(db);
+ useEffect(()=>{
+  if(!fdb)return;
+  const err=e=>{console.error(e);setStatus('error:'+(e.code||'unknown'))};
+  const upd=patch=>setDbS(p=>{const n={...p,...patch};ref.current=n;return n});
+  const sref=fdb.doc('config/settings');
+  const t=setTimeout(()=>setStatus(x=>x==='connecting'?'error:timeout':x),8000);
+  const un=[
+   sref.onSnapshot(async d=>{
+    if(!d.exists){const b=fdb.batch();b.set(sref,DEF.settings);DEF.investors.forEach(i=>b.set(fdb.collection('investors').doc(i.id),i));try{await b.commit()}catch(e){err(e)}return}
+    upd({settings:{...DEF.settings,...d.data()}});setStatus('live');
+   },err),
+   fdb.collection('investors').onSnapshot(q=>upd({investors:q.docs.map(x=>x.data()).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0))}),err),
+   fdb.collection('distributions').onSnapshot(q=>upd({distributions:q.docs.map(x=>x.data()).sort((a,b)=>(b.ts||0)-(a.ts||0))}),err)
+  ];
+  return()=>{clearTimeout(t);un.forEach(f=>f())};
+ },[]);
+ const setDb=n0=>{
+  const tot=n0.investors.reduce((a,i)=>a+Number(i.capital),0);
+  const next={...n0,investors:n0.investors.map(i=>({...i,share:tot?Number((i.capital/tot*100).toFixed(4)):0}))};
+  const prev=ref.current;ref.current=next;setDbS(next);
+  if(!fdb){try{localStorage.setItem(KEY,JSON.stringify(next))}catch(e){}return}
+  const b=fdb.batch();
+  if(J(prev.settings)!==J(next.settings))b.set(fdb.doc('config/settings'),next.settings);
+  const pm=new Map(prev.investors.map(i=>[i.id,J(i)]));
+  next.investors.forEach(i=>{if(pm.get(i.id)!==J(i))b.set(fdb.collection('investors').doc(i.id),i);pm.delete(i.id)});
+  pm.forEach((_,id)=>b.delete(fdb.collection('investors').doc(id)));
+  const pd=new Set((prev.distributions||[]).map(d=>d.id));
+  (next.distributions||[]).forEach(d=>{if(!pd.has(d.id))b.set(fdb.collection('distributions').doc(d.id),d)});
+  b.commit().catch(e=>{console.error(e);setStatus('error:'+(e.code||'write'))});
+ };
+ return [db,setDb,status];
+}
+const $=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const short=a=>a?a.slice(0,6)+'…'+a.slice(-4):'';
+const copy=async t=>{try{await navigator.clipboard.writeText(t);return true}catch(e){try{const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();const ok=document.execCommand('copy');x.remove();return ok}catch(_){return false}}};
+const Kyc=({k})=><span className={'px-2 py-0.5 rounded-full text-xs font-bold '+(k==='verified'?'bg-emerald-500/15 text-emerald-400':'bg-amber-500/15 text-amber-400')}>{k==='verified'?'موثّق':'قيد المراجعة'}</span>;
+
+function QR({text}){
+ const r=useRef();
+ useEffect(()=>{if(!r.current)return;r.current.innerHTML='';try{new QRCode(r.current,{text:text||' ',width:132,height:132,colorDark:'#000',colorLight:'#fff'})}catch(e){}},[text]);
+ return <div ref={r} className="bg-white p-2 rounded-xl inline-block"/>;
+}
+
+function App(){
+ const [db,setDb,status]=useStore();
+ const [tab,setTab]=useState('investor');
+ const [authed,setAuthed]=useState(false);
+ const [pw,setPw]=useState('');const [pwErr,setPwErr]=useState(false);
+ const [wallet,setWallet]=useState('');
+ const [msg,setMsg]=useState('');
+ const flash=t=>{setMsg(t);setTimeout(()=>setMsg(''),2500)};
+ const total=db.investors.reduce((s,i)=>s+Number(i.capital),0);
+ const me=db.investors.find(i=>wallet&&i.wallet.toLowerCase()===wallet.toLowerCase());
+
+ const connect=async()=>{
+  if(!window.ethereum){flash('لم يتم العثور على محفظة (MetaMask / Trust Wallet). جرّب المحفظة الافتراضية.');return}
+  try{const a=await window.ethereum.request({method:'eth_requestAccounts'});if(a&&a[0])setWallet(a[0])}catch(e){flash('تم رفض الاتصال بالمحفظة.')}
+ };
+ const login=async()=>{if(await sha(pw)===(db.settings.adminHash||await sha('1234'))){setAuthed(true);setPwErr(false);setPw('')}else setPwErr(true)};
+
+ return <div className="max-w-5xl mx-auto px-4 py-5">
+  <header className="flex flex-wrap items-center justify-between gap-3 mb-5">
+   <h1 className="text-xl sm:text-2xl font-extrabold"><span style={{color:'var(--gold)'}}>◆</span> <span dir="ltr" className="inline-block">MoneyFlow</span></h1>
+   <div className="card p-1 flex gap-1">
+    {[['investor','واجهة المستثمر'],['admin','لوحة الإدارة']].map(([k,l])=>
+     <button key={k} onClick={()=>setTab(k)} className={'btn '+(tab===k?'gold':'')} style={tab===k?{}:{background:'transparent',color:'var(--mut)'}}>{l}</button>)}
+   </div>
+  </header>
+  {msg&&<div className="card px-4 py-2 mb-4 text-sm" style={{borderColor:'var(--gold)'}}>{msg}</div>}
+  {((tab==='admin'&&authed)||status.startsWith('error'))&&<div className="card px-4 py-2 mb-4 text-xs" style={{color:status==='live'?'#34d399':status==='local'||status==='connecting'?'#fbbf24':'#f87171'}}>{status==='live'?'🟢 متصل بـ Firebase — مزامنة لحظية بين جميع الأجهزة':status==='local'?'🟡 وضع محلي (localStorage): أضف مفاتيح Firebase في firebaseConfig أعلى الملف لتفعيل المزامنة السحابية':status==='connecting'?'⏳ جارٍ الاتصال…':'🔴 تعذّر الاتصال بقاعدة البيانات ('+status.slice(6)+'). تحقق من المفاتيح وقواعد Firestore'}</div>}
+  {status==='connecting'?<div className="card p-8 text-center" style={{color:'var(--mut)'}}>جارٍ تحميل البيانات…</div>:tab==='investor'
+   ? <Investor {...{db,me,wallet,setWallet,connect,total,flash}}/>
+   : authed
+    ? <Admin {...{db,setDb,total,flash,logout:()=>setAuthed(false),preview:()=>{setTab('investor');setWallet(db.investors[0]?db.investors[0].wallet:'0xDEMO');window.scrollTo({top:0,behavior:'smooth'})}}}/>
+    : <div className="card p-6 max-w-sm mx-auto mt-10 text-center">
+       <div className="text-3xl mb-2">🔒</div>
+       <h2 className="font-bold mb-3">دخول لوحة الإدارة</h2>
+       <input className="inp mb-2 text-center" type="password" placeholder="كلمة المرور" value={pw} onChange={e=>setPw(e.target.value)} onKeyDown={e=>e.key==='Enter'&&login()}/>
+       {pwErr&&<p className="text-red-400 text-sm mb-2">كلمة المرور غير صحيحة</p>}
+       <button className="btn gold w-full" onClick={login}>دخول</button>
+       {!db.settings.adminHash&&<p className="text-xs mt-3" style={{color:'var(--mut)'}}>كلمة المرور الافتراضية: 1234</p>}
+      </div>}
+ </div>;
+}
+
+function Investor({db,me,wallet,setWallet,connect,total,flash}){
+ const s=db.settings;
+ const text='مرحباً، أرغب بالاستفسار/الاشتراك في المحفظة. عنوان محفظتي: '+(wallet||'غير مربوطة');
+ const link=s.supportUrl+(s.supportUrl.includes('?')?'&':'?')+'text='+encodeURIComponent(text);
+ const profit=me?me.history.reduce((a,h)=>a+h.amount,0):0;
+ return <div className="space-y-5">
+  <section className="card p-5 flex flex-wrap items-center justify-between gap-3">
+   <div>
+    <div className="font-bold">المحفظة الرقمية</div>
+    <div className="text-sm num" style={{color:'var(--mut)'}}>{wallet?short(wallet):'غير مربوطة (قراءة العنوان فقط)'}</div>
+   </div>
+   <div className="flex flex-wrap gap-2">
+    {wallet?<button className="btn ghost" onClick={()=>setWallet('')}>فصل المحفظة</button>:<>
+     <button className="btn gold" onClick={connect}>ربط المحفظة الرقمية</button>
+     <button className="btn ghost" onClick={()=>setWallet(db.investors[0]?db.investors[0].wallet:'0xDEMO')}>تجربة محفظة افتراضية</button></>}
+   </div>
+  </section>
+
+  <section className="card p-5">
+   <h2 className="font-bold mb-3">الإيداع في محفظة المدير</h2>
+   <div className="flex flex-wrap gap-5 items-center">
+    <QR text={s.adminWallet}/>
+    <div className="flex-1 min-w-[220px] space-y-2">
+     <div className="text-sm" style={{color:'var(--mut)'}}>عنوان الإيداع</div>
+     <div className="inp num break-all text-sm select-all">{s.adminWallet}</div>
+     <button className="btn gold" onClick={async()=>flash(await copy(s.adminWallet)?'تم نسخ العنوان':'تعذّر النسخ')}>نسخ العنوان</button>
+     <div className="text-sm rounded-xl p-3 bg-amber-500/10 text-amber-300 border border-amber-500/30">
+      ⚠️ الحد الأدنى للإيداع <b className="num">$200</b>. أرسل فقط عبر الشبكة والعملة التالية: <b>{s.network}</b>. التحويل بشبكة أو عملة مختلفة قد يؤدي إلى فقدان المبلغ.
+     </div>
+    </div>
+   </div>
+  </section>
+
+  {wallet&&(me?
+   <section className="card p-5 space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+     <h2 className="text-lg font-bold">{me.name} {me.surname}</h2><Kyc k={me.kyc}/>
+    </div>
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+     {[['رأس المال الحالي','$'+$(me.capital)],['نسبتك من المحفظة',(total?me.capital/total*100:0).toFixed(2)+'%'],[db.settings.hideMgmt?'إجمالي أرباحك (الصافي)':'إجمالي أرباحك (بعد خصم 30%)','$'+$(profit)]].map(([l,v])=>
+      <div key={l} className="rounded-xl p-4" style={{background:'#0d1420',border:'1px solid var(--line)'}}>
+       <div className="text-xs mb-1" style={{color:'var(--mut)'}}>{l}</div><div className="text-xl font-extrabold num" style={{color:'var(--gold)'}}>{v}</div></div>)}
+    </div>
+    <div>
+     <h3 className="font-bold mb-2">سجل الدفعات</h3>
+     <div className="scroll-x"><table className="w-full text-sm"><thead><tr><th>التاريخ</th><th>المبلغ</th><th>الحالة</th></tr></thead><tbody>
+      {me.history.length?me.history.map((h,k)=><tr key={k}><td className="num">{h.date}</td><td className="num">${$(h.amount)}</td><td>{h.type==='transfer'?'تم التحويل للمحفظة':'أُضيف لرأس المال'}</td></tr>):<tr><td colSpan="3" style={{color:'var(--mut)'}}>لا توجد دفعات بعد</td></tr>}
+     </tbody></table></div>
+    </div>
+   </section>
+   : <section className="card p-5 text-amber-300" style={{borderColor:'#7c5e10'}}>
+     هذا العنوان غير مسجّل في المحفظة. الحد الأدنى للاشتراك <b className="num">$200</b>، ويتم التسجيل وتأكيد الهوية عبر خدمة العملاء.
+    </section>)}
+
+  <section className="card p-5 space-y-4">
+   <a href={link} target="_blank" rel="noopener noreferrer" className="btn gold inline-block text-center">💬 خدمة العملاء</a>
+   <h2 className="font-bold">الأسئلة الشائعة</h2>
+   {[['كيف تُحتسب الأرباح؟',db.settings.hideMgmt?'تُوزّع الأرباح المحققة على المستثمرين بنسبة رأس مال كل منهم من إجمالي المحفظة.':'يُقتطع 30% من الأرباح المحققة كأتعاب إدارة، ويُوزّع 70% على المستثمرين.'],
+     ['ما الحد الأدنى للاشتراك؟','200 دولار أمريكي.'],
+     ['كيف يتم التوزيع؟','يحصل كل مستثمر على حصته '+(db.settings.hideMgmt?'':'من الـ70% ')+'بنسبة رأس ماله من إجمالي المحفظة، ثم تُحوَّل الأرباح إلى محفظته أو تُضاف إلى رأس ماله حسب اعتماد المدير.']].map(([q,a])=>
+    <details key={q} className="rounded-xl p-3" style={{background:'#0d1420',border:'1px solid var(--line)'}}><summary className="cursor-pointer font-medium">{q}</summary><p className="mt-2 text-sm" style={{color:'var(--mut)'}}>{a}</p></details>)}
+  </section>
+ </div>;
+}
+
+const EMPTY={name:'',surname:'',kyc:'pending',wallet:'',capital:''};
+function Admin({db,setDb,total,flash,logout,preview}){
+ const [set,setSet]=useState(db.settings);
+ const [f,setF]=useState(EMPTY);
+ const [editId,setEditId]=useState(null);
+ const [q,setQ]=useState('');
+ const [profit,setProfit]=useState('');
+ const [delId,setDelId]=useState(null);
+ const [err,setErr]=useState('');
+ const [pwF,setPwF]=useState({cur:'',nw:'',nw2:''});const [pwMsg,setPwMsg]=useState('');
+ const hide=!!db.settings.hideMgmt;
+ const toggleMgmt=()=>{const v=!db.settings.hideMgmt;setDb({...db,settings:{...db.settings,hideMgmt:v}});setSet(s=>({...s,hideMgmt:v}))};
+ const changePw=async()=>{
+  if(await sha(pwF.cur)!==(db.settings.adminHash||await sha('1234'))){setPwMsg('كلمة المرور الحالية غير صحيحة');return}
+  if(pwF.nw.length<4){setPwMsg('كلمة المرور الجديدة يجب ألا تقل عن 4 أحرف');return}
+  if(pwF.nw!==pwF.nw2){setPwMsg('تأكيد كلمة المرور غير مطابق');return}
+  const h=await sha(pwF.nw);setDb({...db,settings:{...db.settings,adminHash:h}});setSet(s=>({...s,adminHash:h}));
+  setPwF({cur:'',nw:'',nw2:''});setPwMsg('');flash('تم تغيير كلمة المرور');
+ };
+ const P=Number(profit)||0, mgmt=P*0.3, net=P*0.7;
+ const share=i=>total?Number(i.capital)/total:0;
+ const myProfit=i=>net*share(i);
+ const list=db.investors.filter(i=>(i.name+' '+i.surname+' '+i.wallet).toLowerCase().includes(q.trim().toLowerCase()));
+
+ const saveSet=()=>{setDb({...db,settings:set});flash('تم حفظ الإعدادات')};
+ const submit=()=>{
+  const cap=Number(f.capital);
+  if(!f.name.trim()||!f.surname.trim()||!f.wallet.trim()){setErr('يرجى تعبئة الاسم واللقب وعنوان المحفظة');return}
+  if(!(cap>=200)){setErr('الحد الأدنى للإيداع 200$');return}
+  setErr('');
+  if(editId){setDb({...db,investors:db.investors.map(i=>i.id===editId?{...i,...f,capital:cap}:i)});flash('تم تحديث المستثمر')}
+  else{setDb({...db,investors:[...db.investors,{...f,capital:cap,id:'i'+Date.now(),createdAt:Date.now(),history:[]}]});flash('تمت إضافة المستثمر')}
+  setF(EMPTY);setEditId(null);
+ };
+ const edit=i=>{setEditId(i.id);setF({name:i.name,surname:i.surname,kyc:i.kyc,wallet:i.wallet,capital:i.capital});window.scrollTo({top:0,behavior:'smooth'})};
+ const del=id=>{if(delId!==id){setDelId(id);setTimeout(()=>setDelId(null),3000);return}setDb({...db,investors:db.investors.filter(i=>i.id!==id)});setDelId(null);flash('تم الحذف')};
+ const csv=()=>db.investors.map(i=>i.wallet+','+myProfit(i).toFixed(2)).join('\n');
+ const doCsv=async()=>{if(!P){flash('أدخل رصيد الأرباح أولاً');return}flash(await copy(csv())?'تم نسخ قائمة التوزيع (CSV)':'تعذّر النسخ')};
+ const approve=type=>{
+  if(!(P>0)){flash('أدخل رصيد أرباح صحيح أولاً');return}
+  const date=new Date().toISOString().slice(0,10);
+  const items=db.investors.map(i=>({id:i.id,name:i.name+' '+i.surname,wallet:i.wallet,share:Number((share(i)*100).toFixed(4)),amount:Number(myProfit(i).toFixed(2))}));
+  const dist={id:'d'+Date.now(),ts:Date.now(),date,profit:P,mgmt:Number(mgmt.toFixed(2)),net:Number(net.toFixed(2)),type,items};
+  setDb({...db,distributions:[dist,...(db.distributions||[])],investors:db.investors.map(i=>{const a=items.find(x=>x.id===i.id).amount;return{...i,capital:type==='capital'?Number((i.capital+a).toFixed(2)):i.capital,history:[{date,amount:a,type},...i.history]}})});
+  setProfit('');flash(type==='capital'?'تم الاعتماد وإضافة الأرباح لرأس المال':'تم تسجيل الأرباح كتحويل خارجي');
+ };
+
+ return <div className="space-y-5">
+  <div className="flex justify-between items-center"><h2 className="text-lg font-bold">لوحة تحكم المدير</h2><div className="flex gap-2"><button className="btn gold" onClick={preview}>👁 معاينة كمستثمر</button><button className="btn ghost" onClick={logout}>خروج</button></div></div>
+
+  <section className="card p-5">
+   <h3 className="font-bold mb-3">إعدادات المحفظة والتواصل</h3>
+   <div className="grid sm:grid-cols-2 gap-3">
+    <label className="sm:col-span-2 text-sm">عنوان محفظة الإيداع<input dir="ltr" className="inp mt-1" value={set.adminWallet} onChange={e=>setSet({...set,adminWallet:e.target.value})}/></label>
+    <label className="text-sm">الشبكة / العملة<input className="inp mt-1" value={set.network} onChange={e=>setSet({...set,network:e.target.value})}/></label>
+    <label className="text-sm">رابط خدمة العملاء<input dir="ltr" className="inp mt-1" value={set.supportUrl} onChange={e=>setSet({...set,supportUrl:e.target.value})}/></label>
+   </div>
+   <button className="btn gold mt-3" onClick={saveSet}>حفظ الإعدادات</button>
+   <div className="mt-5 pt-4" style={{borderTop:'1px solid var(--line)'}}>
+    <h4 className="font-bold mb-2 text-sm">تغيير كلمة المرور</h4>
+    <div className="grid sm:grid-cols-3 gap-3">
+     <input dir="ltr" type="password" className="inp" placeholder="الحالية" value={pwF.cur} onChange={e=>setPwF({...pwF,cur:e.target.value})}/>
+     <input dir="ltr" type="password" className="inp" placeholder="الجديدة" value={pwF.nw} onChange={e=>setPwF({...pwF,nw:e.target.value})}/>
+     <input dir="ltr" type="password" className="inp" placeholder="تأكيد الجديدة" value={pwF.nw2} onChange={e=>setPwF({...pwF,nw2:e.target.value})}/>
+    </div>
+    {pwMsg&&<p className="text-red-400 text-sm mt-2">{pwMsg}</p>}
+    <button className="btn ghost mt-3" onClick={changePw}>تغيير كلمة المرور</button>
+   </div>
+  </section>
+
+  <section className="card p-5">
+   <h3 className="font-bold mb-3">{editId?'تعديل مستثمر':'إضافة مستثمر جديد'}</h3>
+   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+    <input className="inp" placeholder="الاسم" value={f.name} onChange={e=>setF({...f,name:e.target.value})}/>
+    <input className="inp" placeholder="اللقب" value={f.surname} onChange={e=>setF({...f,surname:e.target.value})}/>
+    <select className="inp" value={f.kyc} onChange={e=>setF({...f,kyc:e.target.value})}><option value="verified">موثّق</option><option value="pending">بانتظار الإثبات</option></select>
+    <input dir="ltr" className="inp sm:col-span-2" placeholder="عنوان المحفظة 0x..." value={f.wallet} onChange={e=>setF({...f,wallet:e.target.value})}/>
+    <input dir="ltr" type="number" min="200" className="inp" placeholder="المبلغ ($) — حد أدنى 200" value={f.capital} onChange={e=>setF({...f,capital:e.target.value})}/>
+   </div>
+   {err&&<p className="text-red-400 text-sm mt-2">{err}</p>}
+   <div className="flex gap-2 mt-3"><button className="btn gold" onClick={submit}>{editId?'حفظ التعديل':'إضافة'}</button>{editId&&<button className="btn ghost" onClick={()=>{setEditId(null);setF(EMPTY);setErr('')}}>إلغاء</button>}</div>
+  </section>
+
+  <section className="card p-5" style={{borderColor:'#6b5415'}}>
+   <div className="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 className="font-bold">حاسبة وتوزيع الأرباح</h3><button className="btn ghost !py-1 text-sm" onClick={toggleMgmt}>{hide?'👁 إظهار حصة الإدارة':'🙈 إخفاء حصة الإدارة'}</button></div>
+   <label className="text-sm" style={{color:'var(--mut)'}}>رصيد الأرباح النهائي المحقق ($)</label>
+   <input dir="ltr" type="number" min="0" className="inp text-2xl font-extrabold mt-1" style={{color:'var(--gold)'}} placeholder="0.00" value={profit} onChange={e=>setProfit(e.target.value)}/>
+   <div className={'grid gap-3 mt-3 '+(hide?'grid-cols-1':'grid-cols-2')}>
+    {!hide&&<div className="rounded-xl p-3" style={{background:'#0d1420',border:'1px solid var(--line)'}}><div className="text-xs" style={{color:'var(--mut)'}}>حصة الإدارة (30%)</div><div className="text-xl font-bold num">${$(mgmt)}</div></div>}
+    <div className="rounded-xl p-3" style={{background:'#0d1420',border:'1px solid var(--line)'}}><div className="text-xs" style={{color:'var(--mut)'}}>{hide?'صافي المستثمرين':'صافي المستثمرين (70%)'}</div><div className="text-xl font-bold num text-emerald-400">${$(net)}</div></div>
+   </div>
+   <div className="flex flex-wrap gap-2 mt-4">
+    <button className="btn ghost" onClick={doCsv}>نسخ قائمة التوزيع الجماعي (CSV)</button>
+    <button className="btn grn" onClick={()=>approve('transfer')}>اعتماد وتسجيل كتحويل خارجي</button>
+    <button className="btn gold" onClick={()=>approve('capital')}>اعتماد وإضافة لرأس المال (تراكمي)</button>
+   </div>
+  </section>
+
+  <section className="card p-5">
+   <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+    <h3 className="font-bold">المستثمرون <span className="text-sm font-normal" style={{color:'var(--mut)'}}>— إجمالي رأس المال: <b className="num" style={{color:'var(--gold)'}}>${$(total)}</b></span></h3>
+    <input className="inp sm:max-w-xs" placeholder="بحث بالاسم أو اللقب أو المحفظة" value={q} onChange={e=>setQ(e.target.value)}/>
+   </div>
+   <div className="scroll-x"><table className="w-full text-sm"><thead><tr><th>المستثمر</th><th>الهوية</th><th>المحفظة</th><th>رأس المال</th><th>النسبة</th><th>ربح هذه الدورة</th><th></th></tr></thead><tbody>
+    {list.map(i=><tr key={i.id}>
+     <td className="font-medium">{i.name} {i.surname}</td><td><Kyc k={i.kyc}/></td><td className="num">{short(i.wallet)}</td>
+     <td className="num">${$(i.capital)}</td><td className="num">{(share(i)*100).toFixed(2)}%</td>
+     <td className="num text-emerald-400 font-bold">${$(myProfit(i))}</td>
+     <td><div className="flex gap-1"><button className="btn ghost !py-1" onClick={()=>edit(i)}>تعديل</button><button className="btn red !py-1" onClick={()=>del(i.id)}>{delId===i.id?'تأكيد؟':'حذف'}</button></div></td>
+    </tr>)}
+    {!list.length&&<tr><td colSpan="7" style={{color:'var(--mut)'}}>لا توجد نتائج</td></tr>}
+   </tbody></table></div>
+  </section>
+
+  <section className="card p-5">
+   <h3 className="font-bold mb-3">سجل توزيعات الأرباح السابقة</h3>
+   <div className="scroll-x"><table className="w-full text-sm"><thead><tr><th>التاريخ</th><th>إجمالي الأرباح</th>{!hide&&<th>حصة الإدارة (30%)</th>}<th>صافي المستثمرين</th><th>نوع الاعتماد</th><th>عدد المستثمرين</th></tr></thead><tbody>
+    {(db.distributions||[]).map(d=><tr key={d.id}><td className="num">{d.date}</td><td className="num">${$(d.profit)}</td>{!hide&&<td className="num">${$(d.mgmt)}</td>}<td className="num text-emerald-400">${$(d.net)}</td><td>{d.type==='capital'?'أُضيف لرأس المال':'تحويل خارجي'}</td><td className="num">{(d.items||[]).length}</td></tr>)}
+    {!(db.distributions||[]).length&&<tr><td colSpan="6" style={{color:'var(--mut)'}}>لا توجد توزيعات بعد</td></tr>}
+   </tbody></table></div>
+  </section>
+ </div>;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
