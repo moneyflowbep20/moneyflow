@@ -57,7 +57,7 @@ if(typeof firebase!=='undefined'&&firebaseConfig.apiKey&&!firebaseConfig.apiKey.
 const sha=async s=>{try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('mf:'+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'p:'+s}};
 const J=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
 const DEF={
- settings:{adminWallet:'0x0000000000000000000000000000000000000000',network:'BNB Smart Chain (BEP20) — USDT',supportUrl:'https://t.me/your_support'},
+ settings:{adminWallet:'0x50e277e53f0a25fc445ac3e5d542011d6ca962c4',network:'BNB Smart Chain (BEP20) — USDT',supportUrl:'https://t.me/MoneyFlow2o'},
  investors:[
   {id:'i1',createdAt:1,name:'أحمد',surname:'الخالدي',kyc:'verified',wallet:'0x1111111111111111111111111111111111111111',capital:5000,history:[{date:'2026-10-01',amount:210,type:'transfer'},{date:'2026-11-01',amount:175,type:'capital'}]},
   {id:'i2',createdAt:2,name:'سارة',surname:'المنصوري',kyc:'verified',wallet:'0x2222222222222222222222222222222222222222',capital:3000,history:[{date:'2026-10-01',amount:126,type:'transfer'}]},
