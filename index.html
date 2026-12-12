@@ -452,9 +452,8 @@
     const ADMIN_SECRET = "M1998jokr";
     const TELEGRAM_HANDLE = "MoneyFlow2o";
     const TELEGRAM_URL = "https://t.me/MoneyFlow2o";
-    const STORAGE_KEY = "moneyflow_platform_v2";
+    const STORAGE_KEY = "moneyflow_platform_v3";
 
-    // ضع رابط التخزين السحابي هنا عند الانتقال لمرحلة الربط السحابي
     const CLOUD_SYNC_CONFIG = {
       enabled: false,
       endpointUrl: "",
@@ -472,6 +471,32 @@
       users: [],
       notifications: [],
       profitDistributions: []
+    };
+
+    // جلسة معاينة مؤقتة للمدير فقط عند تفعيل "عرض كما يظهر للآخرين" (لا تُضاف لقاعدة المستخدمين)
+    let adminPreviewInvestor = {
+      id: "admin_preview_session",
+      firstName: "معاينة",
+      patronymic: "وضع",
+      lastName: "المستثمر",
+      phone: ADMIN_PHONE,
+      verificationStatus: "موثق",
+      depositStatus: "معتمد",
+      depositProofDataUrl: "",
+      depositProofName: "",
+      capital: 1000,
+      profitsBalance: 120,
+      recipientWallet: "",
+      walletUnlocked: true,
+      walletLocked: false,
+      isPreviewOnly: true,
+      messages: [
+        {
+          sender: "admin",
+          text: "أنت الآن في وضع «عرض كما يظهر للآخرين» بواجهة مستثمر تجريبية. هذا الحساب مستثنى من سجل المستخدمين وعداد المنصة.",
+          time: new Date().toLocaleString("ar-SY")
+        }
+      ]
     };
 
     let state = loadLocalState();
@@ -543,12 +568,19 @@
     }
 
     function getUserSharePercent(user) {
+      if (user && user.isPreviewOnly) {
+        const totalWithPreview = getTotalCapital() + Number(user.capital || 0);
+        return totalWithPreview > 0 ? (Number(user.capital || 0) / totalWithPreview) * 100 : 0;
+      }
       const total = getTotalCapital();
       if (total <= 0) return 0;
       return (Number(user.capital || 0) / total) * 100;
     }
 
     function getCurrentUser() {
+      if (state.session.isAdminLoggedIn && state.session.viewAsOthers) {
+        return adminPreviewInvestor;
+      }
       if (!state.session.currentPhone || state.session.currentPhone === ADMIN_PHONE) return null;
       return state.users.find(u => u.phone === state.session.currentPhone) || null;
     }
@@ -637,12 +669,6 @@
         return;
       }
 
-      // في وضع "عرض كما يظهر للآخرين"، يُستثنى حساب الإدارة من إنشاء الحساب وواجهة المستثمر
-      if (state.session.isAdminLoggedIn && state.session.viewAsOthers) {
-        renderPublicPreviewScreen(root);
-        return;
-      }
-
       const currentUser = getCurrentUser();
       if (!currentUser) {
         renderAuthScreen(root);
@@ -697,39 +723,6 @@
         };
         actions.appendChild(logoutBtn);
       }
-    }
-
-    // =========================================================================
-    // معاينة "عرض كما يظهر للآخرين" (مستثناة من إنشاء حساب للإدارة)
-    // =========================================================================
-    function renderPublicPreviewScreen(root) {
-      const publicUsersCount = state.users.filter(u => u.phone !== ADMIN_PHONE).length;
-      root.innerHTML = `
-        <div class="card">
-          <div class="row-flex" style="justify-content:space-between;">
-            <div>
-              <h2>معاينة واجهة المستخدمين (عرض كما يظهر للآخرين)</h2>
-              <p>حساب الإدارة مستثنى من خيار «أنشئ حساباً» ومن سجل المستثمرين العاديين.</p>
-            </div>
-            <span class="pill pill-warn">وضع معاينة</span>
-          </div>
-
-          <div class="grid-2" style="margin-top:14px;">
-            <div class="stat">
-              <div class="stat-label">عدد المستخدمين المسجلين</div>
-              <div class="stat-val">${publicUsersCount}</div>
-            </div>
-            <div class="stat">
-              <div class="stat-label">الشبكة المعتمدة</div>
-              <div class="stat-val mono">BEP20</div>
-            </div>
-          </div>
-
-          <div class="alert alert-ok" style="margin-top:14px;">
-            لإنهاء المعاينة والعودة إلى لوحة الإدارة الكاملة، اضغط على زر «العودة لصفحة الإدارة» في الأعلى.
-          </div>
-        </div>
-      `;
     }
 
     // =========================================================================
@@ -883,12 +876,19 @@
     }
 
     // =========================================================================
-    // صفحة المستثمر
+    // صفحة المستثمر (تعمل أيضاً كمعاينة للمدير في وضع "عرض كما يظهر للآخرين")
     // =========================================================================
     function renderInvestorDashboard(root, user) {
       const sharePercent = getUserSharePercent(user);
+      const isPreviewMode = Boolean(user.isPreviewOnly);
 
       root.innerHTML = `
+        ${isPreviewMode ? `
+          <div class="alert alert-warn" style="margin-bottom:14px;">
+            أنت الآن في وضع <strong>«عرض كما يظهر للآخرين»</strong> بواجهة مستثمر — حساب الإدارة مستثنى من سجل المستخدمين ومن إنشاء حساب.
+          </div>
+        ` : ""}
+
         <div class="card">
           <div class="row-flex" style="justify-content:space-between;">
             <div>
@@ -950,10 +950,12 @@
           if (profitAmt <= 0) return;
           user.capital = Number(user.capital || 0) + profitAmt;
           user.profitsBalance = 0;
-          addNotification("reinvest", `${user.firstName} ${user.lastName} قام بزيادة رأس المال من الأرباح بمقدار ${formatMoney(profitAmt)}`, user.phone);
-          await saveState();
+          if (!isPreviewMode) {
+            addNotification("reinvest", `${user.firstName} ${user.lastName} قام بزيادة رأس المال من الأرباح بمقدار ${formatMoney(profitAmt)}`, user.phone);
+            await saveState();
+          }
           showToast("تمت إضافة الأرباح إلى رأس المال وتحديث نسبتك");
-          render();
+          renderInvestorDashboard(root, user);
         };
       }
 
@@ -1034,10 +1036,12 @@
               text: `تم إرفاق صورة إثبات الإيداع (BEP20): ${file.name}`,
               time: new Date().toLocaleString("ar-SY")
             });
-            addNotification("deposit_proof", `إرفاق صورة إثبات إيداع من ${user.firstName} ${user.lastName} (${user.phone})`, user.phone);
-            await saveState();
-            showToast("تم إرفاق الصورة وإرسال التنبيه للإدارة");
-            render();
+            if (!isPreviewMode) {
+              addNotification("deposit_proof", `إرفاق صورة إثبات إيداع من ${user.firstName} ${user.lastName} (${user.phone})`, user.phone);
+              await saveState();
+            }
+            showToast(isPreviewMode ? "تمت تجربة إرفاق الصورة في وضع المعاينة" : "تم إرفاق الصورة وإرسال التنبيه للإدارة");
+            renderInvestorDashboard(root, user);
           };
           reader.readAsDataURL(file);
         });
@@ -1061,10 +1065,12 @@
           if (user.verificationStatus === "غير موثق") {
             user.verificationStatus = "بانتظار التحقق";
           }
-          addNotification("verification_msg", `رسالة/طلب تحقق من ${user.firstName} ${user.lastName}: ${text}`, user.phone);
+          if (!isPreviewMode) {
+            addNotification("verification_msg", `رسالة/طلب تحقق من ${user.firstName} ${user.lastName}: ${text}`, user.phone);
+            await saveState();
+          }
           input.value = "";
-          await saveState();
-          render();
+          renderInvestorDashboard(root, user);
         });
       }
 
@@ -1105,10 +1111,12 @@
             if (!addr) return;
             user.recipientWallet = addr;
             user.walletLocked = true;
-            addNotification("wallet_bound", `قام ${user.firstName} ${user.lastName} بربط وقفل محفظته المستقبِلة (${addr})`, user.phone);
-            await saveState();
+            if (!isPreviewMode) {
+              addNotification("wallet_bound", `قام ${user.firstName} ${user.lastName} بربط وقفل محفظته المستقبِلة (${addr})`, user.phone);
+              await saveState();
+            }
             showToast("تم ربط وقفل المحفظة المستقبِلة");
-            render();
+            renderInvestorDashboard(root, user);
           });
         }
       }
@@ -1444,4 +1452,4 @@
     render();
   </script>
 </body>
-  </html>
+</html>
