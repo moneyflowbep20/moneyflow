@@ -528,6 +528,26 @@
     </div>
   </div>
 
+  <!-- نافذة تعديل رصيد المستثمر -->
+  <div class="modal-backdrop" id="balanceEditModal">
+    <div class="modal">
+      <h3>تعديل رصيد المستثمر</h3>
+      <p id="balanceEditSubtitle">تعيين قيمة رأس المال والأرباح مباشرة دون زيادة تلقائية متكررة.</p>
+      <form id="balanceEditForm">
+        <label for="editCapitalInput">رأس المال الأساسي (USDT - BEP20)</label>
+        <input type="number" id="editCapitalInput" step="0.01" min="0" required />
+
+        <label for="editProfitsInput">الأرباح الموزّعة المتاحة (USDT - BEP20)</label>
+        <input type="number" id="editProfitsInput" step="0.01" min="0" required />
+
+        <div class="row-flex" style="margin-top:14px;">
+          <button type="submit" class="btn-success">حفظ الرصيد</button>
+          <button type="button" class="btn-ghost" id="closeBalanceModal">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- نافذة معاينة الصورة -->
   <div class="modal-backdrop" id="imagePreviewModal">
     <div class="modal" style="max-width:540px;">
@@ -622,6 +642,7 @@
     let selectedPackageAmount = MIN_INVESTMENT_USDT;
     let activeAdminTab = "users";
     let openReplyNotifId = null;
+    let editingBalanceUserId = null;
     let logoTapCount = 0;
     let logoTapTimer = null;
     let isSavingToCloud = false;
@@ -678,7 +699,7 @@
         .filter(u => u && u.phone && String(u.phone).trim() !== ADMIN_PHONE && !u.isPreviewOnly)
         .map(u => {
           cacheUserImages(u);
-          const restored = restoreUserImages({
+          return restoreUserImages({
             ...u,
             phone: String(u.phone).trim(),
             capital: Number(u.capital || 0),
@@ -686,7 +707,6 @@
             ledger: Array.isArray(u.ledger) ? u.ledger : [],
             messages: Array.isArray(u.messages) ? u.messages : []
           });
-          return restored;
         });
 
       const localSession = keepLocalSession && state && state.session
@@ -827,6 +847,17 @@
       return state.users.find(u => u.phone === state.session.currentPhone) || null;
     }
 
+    function hasActiveDepositProof(u) {
+      return Boolean(
+        u.depositProofDataUrl ||
+        u.depositProofName ||
+        u.depositStatus === "بانتظار الاعتماد" ||
+        u.depositStatus === "معتمد" ||
+        u.verificationPhotoDataUrl ||
+        u.verificationPhotoName
+      );
+    }
+
     function addNotification(type, message, targetPhone = null) {
       state.notifications.unshift({
         id: "notif_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
@@ -842,6 +873,15 @@
       document.getElementById("previewModalTitle").textContent = title;
       document.getElementById("previewImageEl").src = src;
       document.getElementById("imagePreviewModal").classList.add("open");
+    }
+
+    function openBalanceEditModal(user) {
+      editingBalanceUserId = user.id;
+      document.getElementById("balanceEditSubtitle").textContent =
+        `تعديل رصيد ${user.firstName} ${user.patronymic} ${user.lastName} (${user.phone}) مباشرة دون زيادة تلقائية.`;
+      document.getElementById("editCapitalInput").value = Number(user.capital || 0);
+      document.getElementById("editProfitsInput").value = Number(user.profitsBalance || 0);
+      document.getElementById("balanceEditModal").classList.add("open");
     }
 
     function openSecretModalEmpty() {
@@ -893,6 +933,43 @@
 
     document.getElementById("closeSecretModal").addEventListener("click", () => {
       document.getElementById("adminSecretModal").classList.remove("open");
+    });
+
+    document.getElementById("closeBalanceModal").addEventListener("click", () => {
+      editingBalanceUserId = null;
+      document.getElementById("balanceEditModal").classList.remove("open");
+    });
+
+    document.getElementById("balanceEditForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!editingBalanceUserId) return;
+      const u = state.users.find(x => x.id === editingBalanceUserId);
+      if (!u) return;
+
+      const newCap = Number(document.getElementById("editCapitalInput").value);
+      const newProfits = Number(document.getElementById("editProfitsInput").value);
+      if (isNaN(newCap) || newCap < 0 || isNaN(newProfits) || newProfits < 0) {
+        showToast("يرجى إدخال أرصدة صحيحة غير سالبة");
+        return;
+      }
+
+      const prevCap = Number(u.capital || 0);
+      u.capital = newCap;
+      u.profitsBalance = newProfits;
+      u.ledger = u.ledger || [];
+      u.ledger.unshift({
+        kind: "تعديل رصيد يدوي من الإدارة",
+        network: "BEP20",
+        amount: Math.abs(newCap - prevCap),
+        status: "معتمد",
+        time: new Date().toLocaleString("ar-SY")
+      });
+
+      editingBalanceUserId = null;
+      document.getElementById("balanceEditModal").classList.remove("open");
+      await saveState(true);
+      showToast("تم تحديث رصيد المستثمر دون زيادة تلقائية");
+      render();
     });
 
     document.getElementById("closeImageModal").addEventListener("click", () => {
@@ -1657,13 +1734,7 @@
       const publicUsers = state.users.filter(u => u.phone !== ADMIN_PHONE && !u.isPreviewOnly);
       const totalUsers = publicUsers.length;
       const verifiedCount = publicUsers.filter(u => u.verificationStatus === "موثق").length;
-      const activeProofs = publicUsers.filter(u =>
-        Boolean(u.depositProofDataUrl) ||
-        Boolean(u.depositProofName) ||
-        u.depositStatus === "بانتظار الاعتماد" ||
-        Boolean(u.verificationPhotoDataUrl) ||
-        Boolean(u.verificationPhotoName)
-      ).length;
+      const activeProofs = publicUsers.filter(u => hasActiveDepositProof(u)).length;
       const totalCapital = getTotalCapital();
       const unreadNotifs = state.notifications.filter(n => !n.readByAdmin).length;
 
@@ -1736,45 +1807,49 @@
                 <tbody>
                   ${publicUsers.length === 0 ? `
                     <tr><td colspan="7" style="text-align:center; color:var(--muted);">لا يوجد مستخدمون مسجلون حالياً.</td></tr>
-                  ` : publicUsers.map(u => `
-                    <tr>
-                      <td><strong>${u.firstName} ${u.patronymic} ${u.lastName}</strong></td>
-                      <td class="mono">${u.phone}</td>
-                      <td>
-                        <div><span class="pill ${u.verificationStatus === "موثق" ? "pill-ok" : "pill-warn"}">${u.verificationStatus}</span></div>
-                        ${u.verificationPhotoDataUrl ? `
-                          <div class="row-flex" style="margin-top:6px;">
-                            <img src="${u.verificationPhotoDataUrl}" class="proof-thumb" data-proof="${u.verificationPhotoDataUrl}" data-prooftitle="صورة التحقق من الشخص — ${u.firstName} ${u.lastName}" alt="تحقق" />
-                            <span class="pill pill-ok">صورة تحقق</span>
-                          </div>
-                        ` : (u.verificationPhotoName ? `<div style="margin-top:4px;"><span class="pill pill-warn">${u.verificationPhotoName}</span></div>` : "")}
-                      </td>
-                      <td>
-                        ${u.depositProofDataUrl ? `
+                  ` : publicUsers.map(u => {
+                    const isDepositApproved = u.depositStatus === "معتمد" && u.walletUnlocked;
+                    return `
+                      <tr>
+                        <td><strong>${u.firstName} ${u.patronymic} ${u.lastName}</strong></td>
+                        <td class="mono">${u.phone}</td>
+                        <td>
+                          <div><span class="pill ${u.verificationStatus === "موثق" ? "pill-ok" : "pill-warn"}">${u.verificationStatus}</span></div>
+                          ${u.verificationPhotoDataUrl ? `
+                            <div class="row-flex" style="margin-top:6px;">
+                              <img src="${u.verificationPhotoDataUrl}" class="proof-thumb" data-proof="${u.verificationPhotoDataUrl}" data-prooftitle="صورة التحقق من الشخص — ${u.firstName} ${u.lastName}" alt="تحقق" />
+                              <span class="pill pill-ok">صورة تحقق</span>
+                            </div>
+                          ` : (u.verificationPhotoName ? `<div style="margin-top:4px;"><span class="pill pill-warn">${u.verificationPhotoName}</span></div>` : "")}
+                        </td>
+                        <td>
+                          ${u.depositProofDataUrl ? `
+                            <div class="row-flex">
+                              <img src="${u.depositProofDataUrl}" class="proof-thumb" data-proof="${u.depositProofDataUrl}" data-prooftitle="إثبات الإيداع — ${u.firstName} ${u.lastName}" alt="إثبات" />
+                              <span class="pill pill-ok">نشط (${u.depositStatus})</span>
+                            </div>
+                          ` : (hasActiveDepositProof(u)
+                            ? `<span class="pill ${u.depositStatus === "معتمد" ? "pill-ok" : "pill-warn"}">نشط (${u.depositStatus})</span>`
+                            : `<span class="pill pill-muted">${u.depositStatus}</span>`)}
+                        </td>
+                        <td>
+                          <div>رأس المال: <strong>${formatMoney(u.capital)}</strong></div>
+                          <div style="font-size:0.8rem; color:var(--muted);">الأرباح: ${formatMoney(u.profitsBalance)}</div>
+                        </td>
+                        <td class="mono" style="font-size:0.8rem;">
+                          ${u.recipientWallet ? `${u.recipientWallet} ${u.walletLocked ? "(مقفلة)" : ""}` : (u.walletUnlocked ? "مفتوحة للربط" : "مقفلة لحين الاعتماد")}
+                        </td>
+                        <td>
                           <div class="row-flex">
-                            <img src="${u.depositProofDataUrl}" class="proof-thumb" data-proof="${u.depositProofDataUrl}" data-prooftitle="إثبات الإيداع — ${u.firstName} ${u.lastName}" alt="إثبات" />
-                            <span class="pill pill-ok">نشط (${u.depositStatus})</span>
+                            <button type="button" class="btn-success btn-sm" data-verify="${u.id}" ${u.verificationStatus === "موثق" ? "disabled" : ""}>${u.verificationStatus === "موثق" ? "موثق" : "توثيق"}</button>
+                            <button type="button" class="btn-primary btn-sm" data-approve="${u.id}" ${isDepositApproved ? "disabled" : ""}>${isDepositApproved ? "الإيداع معتمد والمحفظة مفتوحة" : "اعتماد إيداع وفتح المحفظة"}</button>
+                            <button type="button" class="btn-ghost btn-sm" data-edit-balance="${u.id}">تعديل الرصيد</button>
+                            ${u.walletLocked ? `<button type="button" class="btn-ghost btn-sm" data-unlock="${u.id}">إعادة فتح المحفظة</button>` : ""}
                           </div>
-                        ` : ((u.depositProofName || u.depositStatus === "بانتظار الاعتماد")
-                          ? `<span class="pill pill-warn">نشط (${u.depositStatus})</span>`
-                          : `<span class="pill pill-muted">${u.depositStatus}</span>`)}
-                      </td>
-                      <td>
-                        <div>رأس المال: <strong>${formatMoney(u.capital)}</strong></div>
-                        <div style="font-size:0.8rem; color:var(--muted);">الأرباح: ${formatMoney(u.profitsBalance)}</div>
-                      </td>
-                      <td class="mono" style="font-size:0.8rem;">
-                        ${u.recipientWallet ? `${u.recipientWallet} ${u.walletLocked ? "(مقفلة)" : ""}` : (u.walletUnlocked ? "مفتوحة للربط" : "مقفلة لحين الاعتماد")}
-                      </td>
-                      <td>
-                        <div class="row-flex">
-                          <button type="button" class="btn-success btn-sm" data-verify="${u.id}">توثيق</button>
-                          <button type="button" class="btn-primary btn-sm" data-approve="${u.id}">اعتماد إيداع وفتح المحفظة</button>
-                          ${u.walletLocked ? `<button type="button" class="btn-ghost btn-sm" data-unlock="${u.id}">إعادة فتح المحفظة</button>` : ""}
-                        </div>
-                      </td>
-                    </tr>
-                  `).join("")}
+                        </td>
+                      </tr>
+                    `;
+                  }).join("")}
                 </tbody>
               </table>
             </div>
@@ -1788,11 +1863,11 @@
         body.querySelectorAll("[data-verify]").forEach(btn => {
           btn.onclick = async () => {
             const u = state.users.find(x => x.id === btn.getAttribute("data-verify"));
-            if (!u) return;
+            if (!u || u.verificationStatus === "موثق") return;
             u.verificationStatus = "موثق";
             u.messages.push({ sender: "admin", text: "تم توثيق حسابك بنجاح.", time: new Date().toLocaleString("ar-SY") });
             await saveState(true);
-            showToast("تم توثيق الحساب");
+            showToast("تم توثيق الحساب بضغطة واحدة");
             render();
           };
         });
@@ -1801,32 +1876,32 @@
           btn.onclick = async () => {
             const u = state.users.find(x => x.id === btn.getAttribute("data-approve"));
             if (!u) return;
-            const rawAmt = prompt(`أدخل مبلغ الإيداع المعتمد (USDT - BEP20، الحد الأدنى ${MIN_INVESTMENT_USDT} USDT) للمستثمر ${u.firstName} ${u.lastName}:`, String(MIN_INVESTMENT_USDT));
-            if (rawAmt === null) return;
-            const amt = Number(rawAmt);
-            if (isNaN(amt) || amt < MIN_INVESTMENT_USDT) {
-              showToast(`الحد الأدنى للإيداع/الاستثمار هو ${MIN_INVESTMENT_USDT} USDT`);
-              return;
-            }
-            u.capital = Number(u.capital || 0) + amt;
             u.depositStatus = "معتمد";
             u.walletUnlocked = true;
             u.ledger = u.ledger || [];
             u.ledger.unshift({
-              kind: "إيداع رأس المال",
+              kind: "اعتماد الإيداع وفتح المحفظة",
               network: "BEP20",
-              amount: amt,
+              amount: 0,
               status: "معتمد",
               time: new Date().toLocaleString("ar-SY")
             });
             u.messages.push({
               sender: "admin",
-              text: `تم اعتماد إيداع بقيمة ${formatMoney(amt)} وإضافته لرأس المال، وتم فتح ربط المحفظة المستقبِلة.`,
+              text: "تم اعتماد الإيداع وفتح ربط المحفظة المستقبِلة على شبكة BEP20.",
               time: new Date().toLocaleString("ar-SY")
             });
             await saveState(true);
-            showToast("تم اعتماد الإيداع وفتح المحفظة المستقبِلة");
+            showToast("تم اعتماد الإيداع وفتح المحفظة بضغطة واحدة دون زيادة الرصيد");
             render();
+          };
+        });
+
+        body.querySelectorAll("[data-edit-balance]").forEach(btn => {
+          btn.onclick = () => {
+            const u = state.users.find(x => x.id === btn.getAttribute("data-edit-balance"));
+            if (!u) return;
+            openBalanceEditModal(u);
           };
         });
 
@@ -2030,4 +2105,4 @@
     render();
   </script>
 </body>
-  </html>
+            </html>
