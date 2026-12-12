@@ -571,7 +571,6 @@
     const db = getFirestore(app);
     const platformMainRef = doc(db, "platform_state", "main");
 
-    // ذاكرة مؤقتة للصور في الجلسة الحالية حتى لا تتجاوز حجم مستند Firestore
     const localImageCache = new Map();
 
     const defaultState = {
@@ -622,6 +621,7 @@
     let operationsFocusSection = "all";
     let selectedPackageAmount = MIN_INVESTMENT_USDT;
     let activeAdminTab = "users";
+    let openReplyNotifId = null;
     let logoTapCount = 0;
     let logoTapTimer = null;
     let isSavingToCloud = false;
@@ -779,7 +779,6 @@
       }
     }
 
-    // الاستماع اللحظي لمستند platform_state/main في Firestore
     onSnapshot(platformMainRef, (snap) => {
       if (isSavingToCloud) return;
       if (snap.exists()) {
@@ -790,7 +789,6 @@
         } catch {}
         render();
       } else {
-        // إنشاء المستند الرئيسي لأول مرة إذا لم يكن موجوداً
         saveState(true);
       }
     }, (err) => {
@@ -912,6 +910,7 @@
         state.session.viewAsOthers = false;
         state.session.currentPhone = null;
         activeAdminTab = "users";
+        openReplyNotifId = null;
         await saveState(false);
         document.getElementById("adminSecretModal").classList.remove("open");
         showToast("تم الدخول إلى صفحة الإدارة");
@@ -1853,15 +1852,33 @@
               <button type="button" class="btn-ghost btn-sm" id="markReadBtn">تعليم الكل كمقروء</button>
             </div>
             <div style="margin-top:12px;">
-              ${state.notifications.length === 0 ? `<p>لا توجد تنبيهات حالياً.</p>` : state.notifications.map(n => `
-                <div class="card-sub">
-                  <div class="row-flex" style="justify-content:space-between;">
-                    <strong>${n.message}</strong>
-                    <span class="pill ${n.readByAdmin ? "pill-muted" : "pill-warn"}">${n.readByAdmin ? "مقروء" : "جديد"}</span>
+              ${state.notifications.length === 0 ? `<p>لا توجد تنبيهات حالياً.</p>` : state.notifications.map(n => {
+                const canReply = Boolean(n.targetPhone);
+                const isOpen = openReplyNotifId === n.id;
+                const targetUser = canReply ? state.users.find(u => u.phone === n.targetPhone) : null;
+                return `
+                  <div class="card-sub">
+                    <div class="row-flex" style="justify-content:space-between;">
+                      <strong>${n.message}</strong>
+                      <div class="row-flex">
+                        <span class="pill ${n.readByAdmin ? "pill-muted" : "pill-warn"}">${n.readByAdmin ? "مقروء" : "جديد"}</span>
+                        ${canReply ? `<button type="button" class="btn-primary btn-sm" data-toggle-reply="${n.id}">${isOpen ? "إغلاق الرد" : "رد"}</button>` : ""}
+                      </div>
+                    </div>
+                    <div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">${n.createdAt}${n.targetPhone ? ` • <span class="mono">${n.targetPhone}</span>` : ""}</div>
+
+                    ${canReply && isOpen ? `
+                      <form class="notif-reply-form" data-reply-phone="${n.targetPhone}" data-reply-nid="${n.id}" style="margin-top:10px;">
+                        ${targetUser ? `<div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">إرسال رد مباشر إلى محادثة: <strong>${targetUser.firstName} ${targetUser.lastName}</strong></div>` : ""}
+                        <div class="row-flex">
+                          <input type="text" class="notif-reply-input" placeholder="اكتب ردك على المستثمر هنا..." required style="flex:1;" />
+                          <button type="submit" class="btn-success btn-sm">إرسال الرد</button>
+                        </div>
+                      </form>
+                    ` : ""}
                   </div>
-                  <div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">${n.createdAt}</div>
-                </div>
-              `).join("")}
+                `;
+              }).join("")}
             </div>
           </div>
         `;
@@ -1871,6 +1888,52 @@
           await saveState(true);
           render();
         };
+
+        body.querySelectorAll("[data-toggle-reply]").forEach(btn => {
+          btn.onclick = () => {
+            const nid = btn.getAttribute("data-toggle-reply");
+            openReplyNotifId = openReplyNotifId === nid ? null : nid;
+            renderAdminDashboard(root);
+            if (openReplyNotifId) {
+              setTimeout(() => {
+                const inp = body.querySelector(`.notif-reply-form[data-reply-nid="${openReplyNotifId}"] .notif-reply-input`);
+                if (inp) inp.focus();
+              }, 20);
+            }
+          };
+        });
+
+        body.querySelectorAll(".notif-reply-form").forEach(form => {
+          form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const phone = form.getAttribute("data-reply-phone");
+            const nid = form.getAttribute("data-reply-nid");
+            const inp = form.querySelector(".notif-reply-input");
+            const replyText = inp ? inp.value.trim() : "";
+            if (!replyText || !phone) return;
+
+            const u = state.users.find(x => x.phone === phone);
+            if (!u) {
+              showToast("لم يتم العثور على حساب المستثمر");
+              return;
+            }
+
+            u.messages = Array.isArray(u.messages) ? u.messages : [];
+            u.messages.push({
+              sender: "admin",
+              text: replyText,
+              time: new Date().toLocaleString("ar-SY")
+            });
+
+            const notifObj = state.notifications.find(x => x.id === nid);
+            if (notifObj) notifObj.readByAdmin = true;
+
+            openReplyNotifId = null;
+            await saveState(true);
+            showToast(`تم إرسال ردك إلى ${u.firstName} ${u.lastName}`);
+            render();
+          });
+        });
       }
 
       if (activeAdminTab === "profits") {
@@ -1967,4 +2030,4 @@
     render();
   </script>
 </body>
-            </html>
+  </html>
