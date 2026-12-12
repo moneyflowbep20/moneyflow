@@ -382,7 +382,7 @@
     }
 
     .chat-box {
-      max-height: 250px;
+      max-height: 270px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -403,6 +403,17 @@
 
     .msg-user { background: var(--accent-soft); border: 1px solid rgba(59, 130, 246, 0.3); align-self: flex-start; }
     .msg-admin { background: var(--ok-soft); border: 1px solid rgba(16, 185, 129, 0.3); align-self: flex-end; }
+
+    .msg-img {
+      display: block;
+      max-width: 190px;
+      max-height: 190px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-top: 6px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
 
     .bottom-nav {
       position: fixed;
@@ -517,11 +528,11 @@
     </div>
   </div>
 
-  <!-- نافذة معاينة صورة الإثبات -->
+  <!-- نافذة معاينة الصورة -->
   <div class="modal-backdrop" id="imagePreviewModal">
     <div class="modal" style="max-width:540px;">
-      <h3>معاينة إثبات الإيداع</h3>
-      <img id="previewImageEl" alt="إثبات الإيداع" style="width:100%; max-height:65vh; object-fit:contain; border-radius:12px; margin:10px 0; background:#070b12;" />
+      <h3 id="previewModalTitle">معاينة الصورة</h3>
+      <img id="previewImageEl" alt="معاينة" style="width:100%; max-height:65vh; object-fit:contain; border-radius:12px; margin:10px 0; background:#070b12;" />
       <button type="button" class="btn-ghost" id="closeImageModal">إغلاق</button>
     </div>
   </div>
@@ -541,7 +552,7 @@
     const INVESTMENT_PACKAGES = [200, 500, 750, 1000, 1500, 2000];
     const INVESTOR_PROFIT_RATIO = 0.70; // 70% للمستثمرين
     const ADMIN_PROFIT_RATIO = 0.30;    // 30% للإدارة
-    const STORAGE_KEY = "moneyflow_platform_final_v3";
+    const STORAGE_KEY = "moneyflow_platform_final_v4";
 
     const CLOUD_SYNC_CONFIG = {
       enabled: false,
@@ -571,9 +582,11 @@
       lastName: "التحقق",
       phone: ADMIN_PHONE,
       verificationStatus: "موثق",
+      verificationPhotoDataUrl: "",
+      verificationPhotoName: "",
       depositStatus: "معتمد",
       depositProofDataUrl: "",
-      depositProofName: "إثبات إيداع (BEP20)",
+      depositProofName: "",
       capital: 0,
       profitsBalance: 0,
       recipientWallet: "0x0000000000000000000000000000000000000000",
@@ -695,7 +708,8 @@
       });
     }
 
-    function openImageModal(src) {
+    function openImageModal(src, title = "معاينة الصورة") {
+      document.getElementById("previewModalTitle").textContent = title;
       document.getElementById("previewImageEl").src = src;
       document.getElementById("imagePreviewModal").classList.add("open");
     }
@@ -1009,6 +1023,8 @@
           phone,
           createdAt: new Date().toLocaleString("ar-SY"),
           verificationStatus: "غير موثق",
+          verificationPhotoDataUrl: "",
+          verificationPhotoName: "",
           depositStatus: "لم يتم الإيداع",
           depositProofDataUrl: "",
           depositProofName: "",
@@ -1021,7 +1037,7 @@
           messages: [
             {
               sender: "admin",
-              text: "أهلاً بك في MoneyFlow. يمكنك إرفاق صورة إثبات الإيداع على شبكة BEP20 والتواصل هنا لطلب التحقق.",
+              text: "أهلاً بك في MoneyFlow. يمكنك إرسال صور التحقق من الشخص هنا وإرفاق صورة إثبات الإيداع على شبكة BEP20.",
               time: new Date().toLocaleString("ar-SY")
             }
           ]
@@ -1279,6 +1295,8 @@
               user.messages.push({
                 sender: "user",
                 text: `تم إرفاق صورة إثبات الإيداع (BEP20): ${f.name}`,
+                imageDataUrl: reader.result,
+                imageCaption: "صورة إثبات الإيداع (BEP20)",
                 time: new Date().toLocaleString("ar-SY")
               });
               if (!isPreviewMode) {
@@ -1293,7 +1311,9 @@
         }
 
         const viewProofBtn = document.getElementById("viewProofBtn");
-        if (viewProofBtn) viewProofBtn.onclick = () => openImageModal(user.depositProofDataUrl);
+        if (viewProofBtn) {
+          viewProofBtn.onclick = () => openImageModal(user.depositProofDataUrl, "معاينة إثبات الإيداع (BEP20)");
+        }
 
         const bindForm = document.getElementById("bindWalletForm");
         if (bindForm) {
@@ -1347,13 +1367,33 @@
       if (activeUserNav === "chat") {
         root.innerHTML = `
           <div class="card">
-            <h3>المحادثة المباشرة مع الإدارة وطلب التحقق</h3>
-            <p>أرسل طلب التحقق أو استفسارك بخصوص حسابك.</p>
+            <div class="row-flex" style="justify-content:space-between;">
+              <div>
+                <h3>المحادثة المباشرة مع الإدارة وطلب التحقق</h3>
+                <p>أرسل طلب التحقق أو صور التحقق من الشخص أو استفسارك بخصوص حسابك.</p>
+              </div>
+              <span class="pill ${user.verificationStatus === "موثق" ? "pill-ok" : "pill-warn"}">${user.verificationStatus}</span>
+            </div>
+
+            <div class="card-sub">
+              <form id="verifyPhotoForm">
+                <label for="verifyPhotoInput">إرسال صور التحقق من الشخص للدعم</label>
+                <input type="file" id="verifyPhotoInput" accept="image/*" required />
+                <button type="submit" class="btn-primary btn-sm" style="margin-top:10px;">إرسال صورة التحقق</button>
+              </form>
+              ${user.verificationPhotoDataUrl ? `
+                <div class="row-flex" style="justify-content:space-between; margin-top:10px;">
+                  <span style="font-size:0.84rem; color:var(--muted);">صورة التحقق المرسلة: <strong>${user.verificationPhotoName || "صورة التحقق"}</strong></span>
+                  <button type="button" class="btn-ghost btn-sm" id="viewVerifyPhotoBtn">معاينة صورة التحقق</button>
+                </div>
+              ` : ""}
+            </div>
 
             <div class="chat-box">
               ${(user.messages || []).map(m => `
                 <div class="msg ${m.sender === "admin" ? "msg-admin" : "msg-user"}">
                   <div>${m.text}</div>
+                  ${m.imageDataUrl ? `<img src="${m.imageDataUrl}" class="msg-img" data-chatimg="${m.imageDataUrl}" data-chattitle="${m.imageCaption || "صورة مرفقة"}" alt="مرفق" />` : ""}
                   <div style="font-size:0.72rem; opacity:0.7; margin-top:4px;">${m.time}</div>
                 </div>
               `).join("")}
@@ -1367,6 +1407,41 @@
             </form>
           </div>
         `;
+
+        document.getElementById("verifyPhotoForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const f = document.getElementById("verifyPhotoInput").files?.[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = async () => {
+            user.verificationPhotoDataUrl = reader.result;
+            user.verificationPhotoName = f.name;
+            if (user.verificationStatus !== "موثق") user.verificationStatus = "بانتظار التحقق";
+            user.messages.push({
+              sender: "user",
+              text: `تم إرسال صورة التحقق من الشخص: ${f.name}`,
+              imageDataUrl: reader.result,
+              imageCaption: "صورة التحقق من الشخص",
+              time: new Date().toLocaleString("ar-SY")
+            });
+            if (!isPreviewMode) {
+              addNotification("id_verification_photo", `إرسال صورة التحقق من الشخص من ${user.firstName} ${user.lastName} (${user.phone})`, user.phone);
+              await saveState();
+            }
+            showToast(isPreviewMode ? "تمت تجربة إرسال صورة التحقق في وضع المعاينة" : "تم إرسال صورة التحقق وإشعار الإدارة");
+            render();
+          };
+          reader.readAsDataURL(f);
+        });
+
+        const viewVerifyBtn = document.getElementById("viewVerifyPhotoBtn");
+        if (viewVerifyBtn) {
+          viewVerifyBtn.onclick = () => openImageModal(user.verificationPhotoDataUrl, "معاينة صورة التحقق من الشخص");
+        }
+
+        root.querySelectorAll("[data-chatimg]").forEach(img => {
+          img.onclick = () => openImageModal(img.getAttribute("data-chatimg"), img.getAttribute("data-chattitle") || "معاينة الصورة");
+        });
 
         document.getElementById("chatForm").addEventListener("submit", async (e) => {
           e.preventDefault();
@@ -1446,7 +1521,7 @@
       const publicUsers = state.users.filter(u => u.phone !== ADMIN_PHONE && !u.isPreviewOnly);
       const totalUsers = publicUsers.length;
       const verifiedCount = publicUsers.filter(u => u.verificationStatus === "موثق").length;
-      const activeProofs = publicUsers.filter(u => Boolean(u.depositProofDataUrl)).length;
+      const activeProofs = publicUsers.filter(u => Boolean(u.depositProofDataUrl) || Boolean(u.verificationPhotoDataUrl)).length;
       const totalCapital = getTotalCapital();
       const unreadNotifs = state.notifications.filter(n => !n.readByAdmin).length;
 
@@ -1509,7 +1584,7 @@
                   <tr>
                     <th>المستخدم</th>
                     <th>الهاتف</th>
-                    <th>التحقق</th>
+                    <th>التحقق وصور الشخص</th>
                     <th>إثبات الإيداع</th>
                     <th>رأس المال / الأرباح</th>
                     <th>المحفظة المستقبِلة</th>
@@ -1523,11 +1598,19 @@
                     <tr>
                       <td><strong>${u.firstName} ${u.patronymic} ${u.lastName}</strong></td>
                       <td class="mono">${u.phone}</td>
-                      <td><span class="pill ${u.verificationStatus === "موثق" ? "pill-ok" : "pill-warn"}">${u.verificationStatus}</span></td>
+                      <td>
+                        <div><span class="pill ${u.verificationStatus === "موثق" ? "pill-ok" : "pill-warn"}">${u.verificationStatus}</span></div>
+                        ${u.verificationPhotoDataUrl ? `
+                          <div class="row-flex" style="margin-top:6px;">
+                            <img src="${u.verificationPhotoDataUrl}" class="proof-thumb" data-proof="${u.verificationPhotoDataUrl}" data-prooftitle="صورة التحقق من الشخص — ${u.firstName} ${u.lastName}" alt="تحقق" />
+                            <span class="pill pill-ok">صورة تحقق</span>
+                          </div>
+                        ` : ""}
+                      </td>
                       <td>
                         ${u.depositProofDataUrl ? `
                           <div class="row-flex">
-                            <img src="${u.depositProofDataUrl}" class="proof-thumb" data-proof="${u.depositProofDataUrl}" alt="إثبات" />
+                            <img src="${u.depositProofDataUrl}" class="proof-thumb" data-proof="${u.depositProofDataUrl}" data-prooftitle="إثبات الإيداع — ${u.firstName} ${u.lastName}" alt="إثبات" />
                             <span class="pill pill-ok">نشط (${u.depositStatus})</span>
                           </div>
                         ` : `<span class="pill pill-muted">${u.depositStatus}</span>`}
@@ -1555,7 +1638,7 @@
         `;
 
         body.querySelectorAll("[data-proof]").forEach(img => {
-          img.onclick = () => openImageModal(img.getAttribute("data-proof"));
+          img.onclick = () => openImageModal(img.getAttribute("data-proof"), img.getAttribute("data-prooftitle") || "معاينة الصورة");
         });
 
         body.querySelectorAll("[data-verify]").forEach(btn => {
