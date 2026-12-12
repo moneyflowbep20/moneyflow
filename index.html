@@ -539,9 +539,12 @@
 
   <div class="toast" id="toastBox"></div>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
     // =========================================================================
-    // إعدادات المنصة والربط السحابي (BEP20 حصراً - صفر بيانات وهمية)
+    // إعدادات المنصة والربط السحابي المباشر بـ Firebase Firestore (BEP20 حصراً)
     // =========================================================================
     const ADMIN_PHONE = "0991549340";
     const ADMIN_SECRET = "M1998jokr";
@@ -550,19 +553,31 @@
     const TELEGRAM_URL = "https://t.me/MoneyFlow2o";
     const MIN_INVESTMENT_USDT = 200;
     const INVESTMENT_PACKAGES = [200, 500, 750, 1000, 1500, 2000];
-    const INVESTOR_PROFIT_RATIO = 0.70; // 70% للمستثمرين
-    const ADMIN_PROFIT_RATIO = 0.30;    // 30% للإدارة
+    const INVESTOR_PROFIT_RATIO = 0.70;
+    const ADMIN_PROFIT_RATIO = 0.30;
     const STORAGE_KEY = "moneyflow_platform_final_v4";
 
-    const CLOUD_SYNC_CONFIG = {
-      enabled: false,
-      endpointUrl: "",
-      apiKey: ""
+    const firebaseConfig = {
+      apiKey: "AIzaSyDsxYjLMh1rN-BsC3sNSg8I5L6iwlmuZk4",
+      authDomain: "moneyflow-95416.firebaseapp.com",
+      projectId: "moneyflow-95416",
+      storageBucket: "moneyflow-95416.firebasestorage.app",
+      messagingSenderId: "502555084839",
+      appId: "1:502555084839:web:cf2f59f7a7327e6423a602",
+      measurementId: "G-BWGXJ122DG"
     };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const platformMainRef = doc(db, "platform_state", "main");
+
+    // ذاكرة مؤقتة للصور في الجلسة الحالية حتى لا تتجاوز حجم مستند Firestore
+    const localImageCache = new Map();
 
     const defaultState = {
       network: "BEP20",
       adminWalletBEP20: ADMIN_BEP20_WALLET,
+      adminWallet: ADMIN_BEP20_WALLET,
       hideAdminProfitShare: false,
       session: {
         currentPhone: null,
@@ -574,7 +589,6 @@
       profitDistributions: []
     };
 
-    // معاينة مؤقتة لمستثمر مكتمل التحقق والإيداع وقفل المحفظة (لا تُضاف لقاعدة المستخدمين ولا للعداد)
     let verifiedPreviewUser = {
       id: "preview_verified_investor",
       firstName: "مستثمر",
@@ -604,66 +618,184 @@
     };
 
     let state = loadLocalState();
-    let activeUserNav = "home"; // home | operations | chat | profile
-    let operationsFocusSection = "all"; // all | deposit | send
+    let activeUserNav = "home";
+    let operationsFocusSection = "all";
     let selectedPackageAmount = MIN_INVESTMENT_USDT;
-    let activeAdminTab = "users"; // users | notifications | profits | settings
+    let activeAdminTab = "users";
     let logoTapCount = 0;
     let logoTapTimer = null;
+    let isSavingToCloud = false;
+
+    function cloneDefaultState() {
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
+    function cacheUserImages(user) {
+      if (!user || !user.phone) return;
+      const existing = localImageCache.get(user.phone) || {};
+      if (user.verificationPhotoDataUrl) {
+        existing.verificationPhotoDataUrl = user.verificationPhotoDataUrl;
+      }
+      if (user.depositProofDataUrl) {
+        existing.depositProofDataUrl = user.depositProofDataUrl;
+      }
+      existing.msgImages = existing.msgImages || {};
+      (user.messages || []).forEach((m, idx) => {
+        if (m && m.imageDataUrl) {
+          existing.msgImages[`${idx}_${m.time || ""}`] = m.imageDataUrl;
+        }
+      });
+      localImageCache.set(user.phone, existing);
+    }
+
+    function restoreUserImages(user) {
+      if (!user || !user.phone) return user;
+      const cached = localImageCache.get(user.phone);
+      if (!cached) return user;
+      if (!user.verificationPhotoDataUrl && cached.verificationPhotoDataUrl) {
+        user.verificationPhotoDataUrl = cached.verificationPhotoDataUrl;
+      }
+      if (!user.depositProofDataUrl && cached.depositProofDataUrl) {
+        user.depositProofDataUrl = cached.depositProofDataUrl;
+      }
+      if (Array.isArray(user.messages) && cached.msgImages) {
+        user.messages = user.messages.map((m, idx) => {
+          const key = `${idx}_${m.time || ""}`;
+          if (!m.imageDataUrl && cached.msgImages[key]) {
+            return { ...m, imageDataUrl: cached.msgImages[key] };
+          }
+          return m;
+        });
+      }
+      return user;
+    }
+
+    function sanitizeState(rawParsed, keepLocalSession = true) {
+      const base = cloneDefaultState();
+      const parsed = rawParsed && typeof rawParsed === "object" ? rawParsed : {};
+
+      const cleanUsers = (Array.isArray(parsed.users) ? parsed.users : [])
+        .filter(u => u && u.phone && String(u.phone).trim() !== ADMIN_PHONE && !u.isPreviewOnly)
+        .map(u => {
+          cacheUserImages(u);
+          const restored = restoreUserImages({
+            ...u,
+            phone: String(u.phone).trim(),
+            capital: Number(u.capital || 0),
+            profitsBalance: Number(u.profitsBalance || 0),
+            ledger: Array.isArray(u.ledger) ? u.ledger : [],
+            messages: Array.isArray(u.messages) ? u.messages : []
+          });
+          return restored;
+        });
+
+      const localSession = keepLocalSession && state && state.session
+        ? state.session
+        : base.session;
+
+      const parsedSession = parsed.session && typeof parsed.session === "object" ? parsed.session : {};
+
+      return {
+        ...base,
+        ...parsed,
+        network: "BEP20",
+        adminWalletBEP20: parsed.adminWalletBEP20 || parsed.adminWallet || ADMIN_BEP20_WALLET,
+        adminWallet: parsed.adminWalletBEP20 || parsed.adminWallet || ADMIN_BEP20_WALLET,
+        hideAdminProfitShare: Boolean(parsed.hideAdminProfitShare),
+        session: {
+          currentPhone: keepLocalSession
+            ? (localSession.currentPhone ?? parsedSession.currentPhone ?? null)
+            : (parsedSession.currentPhone ?? null),
+          isAdminLoggedIn: keepLocalSession
+            ? Boolean(localSession.isAdminLoggedIn)
+            : Boolean(parsedSession.isAdminLoggedIn),
+          viewAsOthers: keepLocalSession
+            ? Boolean(localSession.viewAsOthers)
+            : Boolean(parsedSession.viewAsOthers)
+        },
+        users: cleanUsers,
+        notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
+        profitDistributions: Array.isArray(parsed.profitDistributions) ? parsed.profitDistributions : []
+      };
+    }
+
+    function buildCloudPayload(currentState) {
+      const cloudUsers = currentState.users
+        .filter(u => u && u.phone && String(u.phone).trim() !== ADMIN_PHONE && !u.isPreviewOnly)
+        .map(u => {
+          cacheUserImages(u);
+          const { verificationPhotoDataUrl, depositProofDataUrl, ...restUser } = u;
+          return {
+            ...restUser,
+            verificationPhotoDataUrl: "",
+            depositProofDataUrl: "",
+            messages: (Array.isArray(u.messages) ? u.messages : []).map(m => {
+              const { imageDataUrl, ...restMsg } = m;
+              return { ...restMsg, imageDataUrl: "" };
+            })
+          };
+        });
+
+      return {
+        network: "BEP20",
+        adminWalletBEP20: currentState.adminWalletBEP20 || ADMIN_BEP20_WALLET,
+        adminWallet: currentState.adminWalletBEP20 || ADMIN_BEP20_WALLET,
+        hideAdminProfitShare: Boolean(currentState.hideAdminProfitShare),
+        users: cloudUsers,
+        notifications: Array.isArray(currentState.notifications) ? currentState.notifications : [],
+        profitDistributions: Array.isArray(currentState.profitDistributions) ? currentState.profitDistributions : [],
+        updatedAt: new Date().toISOString()
+      };
+    }
 
     function loadLocalState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(defaultState);
-        const parsed = JSON.parse(raw);
-        const cleanUsers = (Array.isArray(parsed.users) ? parsed.users : [])
-          .filter(u => u && u.phone && u.phone.trim() !== ADMIN_PHONE && !u.isPreviewOnly)
-          .map(u => ({
-            ...u,
-            ledger: Array.isArray(u.ledger) ? u.ledger : [],
-            messages: Array.isArray(u.messages) ? u.messages : []
-          }));
-
-        return {
-          ...structuredClone(defaultState),
-          ...parsed,
-          network: "BEP20",
-          adminWalletBEP20: parsed.adminWalletBEP20 || ADMIN_BEP20_WALLET,
-          hideAdminProfitShare: Boolean(parsed.hideAdminProfitShare),
-          session: {
-            ...structuredClone(defaultState.session),
-            ...(parsed.session || {})
-          },
-          users: cleanUsers,
-          notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
-          profitDistributions: Array.isArray(parsed.profitDistributions) ? parsed.profitDistributions : []
-        };
+        if (!raw) return cloneDefaultState();
+        return sanitizeState(JSON.parse(raw), false);
       } catch {
-        return structuredClone(defaultState);
+        return cloneDefaultState();
       }
     }
 
     async function saveState(syncCloud = true) {
-      state.network = "BEP20";
-      if (!state.adminWalletBEP20) state.adminWalletBEP20 = ADMIN_BEP20_WALLET;
-      state.users = state.users.filter(u => u && u.phone && u.phone.trim() !== ADMIN_PHONE && !u.isPreviewOnly);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      state = sanitizeState(state, true);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn("Local storage save warning:", err);
+      }
 
-      if (syncCloud && CLOUD_SYNC_CONFIG.enabled && CLOUD_SYNC_CONFIG.endpointUrl) {
+      if (syncCloud) {
+        isSavingToCloud = true;
         try {
-          await fetch(CLOUD_SYNC_CONFIG.endpointUrl, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              ...(CLOUD_SYNC_CONFIG.apiKey ? { "Authorization": `Bearer ${CLOUD_SYNC_CONFIG.apiKey}` } : {})
-            },
-            body: JSON.stringify({ updatedAt: new Date().toISOString(), data: state })
-          });
+          await setDoc(platformMainRef, buildCloudPayload(state), { merge: true });
         } catch (err) {
-          console.warn("Cloud sync skipped:", err);
+          console.error("Firestore sync error:", err);
+          showToast("تعذّر الحفظ السحابي، تحقق من الاتصال");
+        } finally {
+          setTimeout(() => { isSavingToCloud = false; }, 250);
         }
       }
     }
+
+    // الاستماع اللحظي لمستند platform_state/main في Firestore
+    onSnapshot(platformMainRef, (snap) => {
+      if (isSavingToCloud) return;
+      if (snap.exists()) {
+        const cloudData = snap.data() || {};
+        state = sanitizeState(cloudData, true);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+        render();
+      } else {
+        // إنشاء المستند الرئيسي لأول مرة إذا لم يكن موجوداً
+        saveState(true);
+      }
+    }, (err) => {
+      console.error("Firestore snapshot error:", err);
+    });
 
     function showToast(msg) {
       const box = document.getElementById("toastBox");
@@ -741,7 +873,7 @@
       });
       if (!user.isPreviewOnly) {
         addNotification("reinvest", `${user.firstName} ${user.lastName} أضاف أرباحه (${formatMoney(amt)}) إلى رأس المال الأساسي`, user.phone);
-        await saveState();
+        await saveState(true);
       }
       showToast("تمت إضافة الأرباح إلى رأس المال الأساسي");
       render();
@@ -780,7 +912,7 @@
         state.session.viewAsOthers = false;
         state.session.currentPhone = null;
         activeAdminTab = "users";
-        await saveState();
+        await saveState(false);
         document.getElementById("adminSecretModal").classList.remove("open");
         showToast("تم الدخول إلى صفحة الإدارة");
         render();
@@ -835,7 +967,7 @@
         viewBtn.textContent = isAdminActive ? "عرض كما يظهر للآخرين" : "العودة لصفحة الإدارة";
         viewBtn.onclick = async () => {
           state.session.viewAsOthers = !state.session.viewAsOthers;
-          await saveState();
+          await saveState(false);
           render();
         };
         actions.appendChild(viewBtn);
@@ -846,7 +978,7 @@
         exitBtn.onclick = async () => {
           state.session.isAdminLoggedIn = false;
           state.session.viewAsOthers = false;
-          await saveState();
+          await saveState(false);
           render();
         };
         actions.appendChild(exitBtn);
@@ -864,7 +996,7 @@
         outBtn.textContent = "تسجيل الخروج";
         outBtn.onclick = async () => {
           state.session.currentPhone = null;
-          await saveState();
+          await saveState(false);
           render();
         };
         actions.appendChild(outBtn);
@@ -990,7 +1122,7 @@
         state.session.isAdminLoggedIn = false;
         state.session.viewAsOthers = false;
         activeUserNav = "home";
-        await saveState();
+        await saveState(false);
         showToast("تم تسجيل الدخول");
         render();
       });
@@ -1049,7 +1181,7 @@
         state.session.viewAsOthers = false;
         activeUserNav = "home";
         addNotification("new_account", `حساب جديد: ${firstName} ${patronymic} ${lastName} (${phone})`, phone);
-        await saveState();
+        await saveState(true);
         showToast("تم إنشاء الحساب وفتح المزايا العامة");
         render();
       });
@@ -1063,6 +1195,7 @@
       const isPreviewMode = Boolean(user.isPreviewOnly);
       const adminWallet = state.adminWalletBEP20 || ADMIN_BEP20_WALLET;
       const profitsAmt = Number(user.profitsBalance || 0);
+      const hideAdminCol = Boolean(state.hideAdminProfitShare);
 
       if (activeUserNav === "home") {
         root.innerHTML = `
@@ -1137,12 +1270,12 @@
                     <th>إجمالي التوزيع</th>
                     <th>النسبة</th>
                     <th>حصتك</th>
-                    ${!state.hideAdminProfitShare ? `<th>حصة الإدارة (30%)</th>` : ""}
+                    ${!hideAdminCol ? `<th>حصة الإدارة (30%)</th>` : ""}
                   </tr>
                 </thead>
                 <tbody>
                   ${state.profitDistributions.length === 0 ? `
-                    <tr><td colspan="${!state.hideAdminProfitShare ? 5 : 4}" style="text-align:center; color:var(--muted);">لا توجد توزيعات أرباح مسجلة بعد.</td></tr>
+                    <tr><td colspan="${!hideAdminCol ? 5 : 4}" style="text-align:center; color:var(--muted);">لا توجد توزيعات أرباح مسجلة بعد.</td></tr>
                   ` : state.profitDistributions.map(d => {
                     const entry = (d.shares || []).find(s => s.phone === user.phone);
                     return `
@@ -1151,7 +1284,7 @@
                         <td>${formatMoney(d.totalAmount)}</td>
                         <td>${entry ? entry.sharePercent.toFixed(2) + "%" : "0.00%"}</td>
                         <td>${entry ? formatMoney(entry.amount) : formatMoney(0)}</td>
-                        ${!state.hideAdminProfitShare ? `<td>${formatMoney(d.adminAmount || Number(d.totalAmount || 0) * ADMIN_PROFIT_RATIO)}</td>` : ""}
+                        ${!hideAdminCol ? `<td>${formatMoney(d.adminAmount || Number(d.totalAmount || 0) * ADMIN_PROFIT_RATIO)}</td>` : ""}
                       </tr>
                     `;
                   }).join("")}
@@ -1281,6 +1414,7 @@
             if (!f) return;
             const reader = new FileReader();
             reader.onload = async () => {
+              const nowStr = new Date().toLocaleString("ar-SY");
               user.depositProofDataUrl = reader.result;
               user.depositProofName = f.name;
               if (user.depositStatus !== "معتمد") user.depositStatus = "بانتظار الاعتماد";
@@ -1290,18 +1424,19 @@
                 network: "BEP20",
                 amount: selectedPackageAmount,
                 status: user.depositStatus,
-                time: new Date().toLocaleString("ar-SY")
+                time: nowStr
               });
               user.messages.push({
                 sender: "user",
                 text: `تم إرفاق صورة إثبات الإيداع (BEP20): ${f.name}`,
                 imageDataUrl: reader.result,
                 imageCaption: "صورة إثبات الإيداع (BEP20)",
-                time: new Date().toLocaleString("ar-SY")
+                time: nowStr
               });
+              cacheUserImages(user);
               if (!isPreviewMode) {
                 addNotification("deposit_proof", `إرفاق صورة إثبات إيداع من ${user.firstName} ${user.lastName} (${user.phone})`, user.phone);
-                await saveState();
+                await saveState(true);
               }
               showToast(isPreviewMode ? "تمت تجربة الإرفاق في وضع المعاينة" : "تم إرسال الصورة وتنبيه الإدارة");
               render();
@@ -1325,7 +1460,7 @@
             user.walletLocked = true;
             if (!isPreviewMode) {
               addNotification("wallet_bound", `ربط وقفل المحفظة المستقبِلة للمستخدم ${user.firstName} ${user.lastName}: ${addr}`, user.phone);
-              await saveState();
+              await saveState(true);
             }
             showToast("تم ربط وقفل المحفظة المستقبِلة");
             render();
@@ -1356,7 +1491,7 @@
             });
             if (!isPreviewMode) {
               addNotification("send_request", `طلب إرسال ${formatMoney(amt)} من ${user.firstName} ${user.lastName} إلى محفظته المقفلة`, user.phone);
-              await saveState();
+              await saveState(true);
             }
             showToast("تم تسجيل عملية الإرسال");
             render();
@@ -1414,6 +1549,7 @@
           if (!f) return;
           const reader = new FileReader();
           reader.onload = async () => {
+            const nowStr = new Date().toLocaleString("ar-SY");
             user.verificationPhotoDataUrl = reader.result;
             user.verificationPhotoName = f.name;
             if (user.verificationStatus !== "موثق") user.verificationStatus = "بانتظار التحقق";
@@ -1422,11 +1558,12 @@
               text: `تم إرسال صورة التحقق من الشخص: ${f.name}`,
               imageDataUrl: reader.result,
               imageCaption: "صورة التحقق من الشخص",
-              time: new Date().toLocaleString("ar-SY")
+              time: nowStr
             });
+            cacheUserImages(user);
             if (!isPreviewMode) {
               addNotification("id_verification_photo", `إرسال صورة التحقق من الشخص من ${user.firstName} ${user.lastName} (${user.phone})`, user.phone);
-              await saveState();
+              await saveState(true);
             }
             showToast(isPreviewMode ? "تمت تجربة إرسال صورة التحقق في وضع المعاينة" : "تم إرسال صورة التحقق وإشعار الإدارة");
             render();
@@ -1452,7 +1589,7 @@
           if (user.verificationStatus === "غير موثق") user.verificationStatus = "بانتظار التحقق";
           if (!isPreviewMode) {
             addNotification("verification_msg", `رسالة/طلب تحقق من ${user.firstName} ${user.lastName}: ${txt}`, user.phone);
-            await saveState();
+            await saveState(true);
           }
           inp.value = "";
           render();
@@ -1521,7 +1658,13 @@
       const publicUsers = state.users.filter(u => u.phone !== ADMIN_PHONE && !u.isPreviewOnly);
       const totalUsers = publicUsers.length;
       const verifiedCount = publicUsers.filter(u => u.verificationStatus === "موثق").length;
-      const activeProofs = publicUsers.filter(u => Boolean(u.depositProofDataUrl) || Boolean(u.verificationPhotoDataUrl)).length;
+      const activeProofs = publicUsers.filter(u =>
+        Boolean(u.depositProofDataUrl) ||
+        Boolean(u.depositProofName) ||
+        u.depositStatus === "بانتظار الاعتماد" ||
+        Boolean(u.verificationPhotoDataUrl) ||
+        Boolean(u.verificationPhotoName)
+      ).length;
       const totalCapital = getTotalCapital();
       const unreadNotifs = state.notifications.filter(n => !n.readByAdmin).length;
 
@@ -1605,7 +1748,7 @@
                             <img src="${u.verificationPhotoDataUrl}" class="proof-thumb" data-proof="${u.verificationPhotoDataUrl}" data-prooftitle="صورة التحقق من الشخص — ${u.firstName} ${u.lastName}" alt="تحقق" />
                             <span class="pill pill-ok">صورة تحقق</span>
                           </div>
-                        ` : ""}
+                        ` : (u.verificationPhotoName ? `<div style="margin-top:4px;"><span class="pill pill-warn">${u.verificationPhotoName}</span></div>` : "")}
                       </td>
                       <td>
                         ${u.depositProofDataUrl ? `
@@ -1613,7 +1756,9 @@
                             <img src="${u.depositProofDataUrl}" class="proof-thumb" data-proof="${u.depositProofDataUrl}" data-prooftitle="إثبات الإيداع — ${u.firstName} ${u.lastName}" alt="إثبات" />
                             <span class="pill pill-ok">نشط (${u.depositStatus})</span>
                           </div>
-                        ` : `<span class="pill pill-muted">${u.depositStatus}</span>`}
+                        ` : ((u.depositProofName || u.depositStatus === "بانتظار الاعتماد")
+                          ? `<span class="pill pill-warn">نشط (${u.depositStatus})</span>`
+                          : `<span class="pill pill-muted">${u.depositStatus}</span>`)}
                       </td>
                       <td>
                         <div>رأس المال: <strong>${formatMoney(u.capital)}</strong></div>
@@ -1647,7 +1792,7 @@
             if (!u) return;
             u.verificationStatus = "موثق";
             u.messages.push({ sender: "admin", text: "تم توثيق حسابك بنجاح.", time: new Date().toLocaleString("ar-SY") });
-            await saveState();
+            await saveState(true);
             showToast("تم توثيق الحساب");
             render();
           };
@@ -1680,7 +1825,7 @@
               text: `تم اعتماد إيداع بقيمة ${formatMoney(amt)} وإضافته لرأس المال، وتم فتح ربط المحفظة المستقبِلة.`,
               time: new Date().toLocaleString("ar-SY")
             });
-            await saveState();
+            await saveState(true);
             showToast("تم اعتماد الإيداع وفتح المحفظة المستقبِلة");
             render();
           };
@@ -1693,7 +1838,7 @@
             u.walletLocked = false;
             u.walletUnlocked = true;
             u.recipientWallet = "";
-            await saveState();
+            await saveState(true);
             showToast("تمت إعادة فتح المحفظة المستقبِلة");
             render();
           };
@@ -1723,7 +1868,7 @@
 
         document.getElementById("markReadBtn").onclick = async () => {
           state.notifications.forEach(n => { n.readByAdmin = true; });
-          await saveState();
+          await saveState(true);
           render();
         };
       }
@@ -1752,7 +1897,7 @@
 
         document.getElementById("toggleHideAdminShare").addEventListener("change", async (e) => {
           state.hideAdminProfitShare = Boolean(e.target.checked);
-          await saveState();
+          await saveState(true);
           showToast(state.hideAdminProfitShare ? "تم تفعيل إخفاء حصة الإدارة" : "تم إظهار حصة الإدارة");
           render();
         });
@@ -1785,7 +1930,7 @@
               shares
             });
 
-            await saveState();
+            await saveState(true);
             showToast(`تم توزيع ${formatMoney(amount)} (70% للمستثمرين و30% للإدارة)`);
             render();
           });
@@ -1796,14 +1941,14 @@
         body.innerHTML = `
           <div class="card">
             <h3>إعدادات المحفظة (BEP20) والمزامنة السحابية</h3>
-            <form id="settingsForm">
+            <div class="alert alert-ok">
+              المزامنة السحابية المباشرة مفعّلة عبر Firebase Firestore (<code>platform_state/main</code> — مشروع <code>moneyflow-95416</code>).
+            </div>
+            <form id="settingsForm" style="margin-top:12px;">
               <label for="walletSetting">عنوان محفظة الإدارة (BEP20 حصراً)</label>
               <input type="text" id="walletSetting" class="mono" value="${state.adminWalletBEP20 || ADMIN_BEP20_WALLET}" required />
 
-              <label for="cloudSetting">رابط التخزين السحابي (للمزامنة بين الهواتف)</label>
-              <input type="url" id="cloudSetting" class="mono" value="${CLOUD_SYNC_CONFIG.endpointUrl}" placeholder="https://..." />
-
-              <button type="submit" class="btn-primary" style="margin-top:12px;">حفظ الإعدادات</button>
+              <button type="submit" class="btn-primary" style="margin-top:12px;">حفظ ومزامنة المحفظة</button>
             </form>
           </div>
         `;
@@ -1811,11 +1956,9 @@
         document.getElementById("settingsForm").addEventListener("submit", async (e) => {
           e.preventDefault();
           state.adminWalletBEP20 = document.getElementById("walletSetting").value.trim() || ADMIN_BEP20_WALLET;
-          const url = document.getElementById("cloudSetting").value.trim();
-          CLOUD_SYNC_CONFIG.endpointUrl = url;
-          CLOUD_SYNC_CONFIG.enabled = Boolean(url);
-          await saveState();
-          showToast("تم حفظ الإعدادات");
+          state.adminWallet = state.adminWalletBEP20;
+          await saveState(true);
+          showToast("تم حفظ عنوان المحفظة ومزامنته سحابياً");
           render();
         });
       }
@@ -1824,4 +1967,4 @@
     render();
   </script>
 </body>
-</html>
+            </html>
