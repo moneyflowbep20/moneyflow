@@ -12,7 +12,6 @@
       --text: #f3f6fb;
       --muted: #94a3b8;
       --accent: #eab308;
-      --accent-dark: #ca8a04;
       --ok: #10b981;
       --warn: #f59e0b;
       --err: #ef4444;
@@ -412,17 +411,17 @@
 
   <main class="container" id="appRoot"></main>
 
-  <!-- نافذة الدخول السري للإدارة -->
+  <!-- نافذة الدخول السري للإدارة (فارغة دائماً عند الفتح) -->
   <div class="modal-backdrop" id="adminSecretModal">
     <div class="modal">
       <h3>بوابة الدخول الخاصة</h3>
       <p>أدخل رقم الهاتف المعتمد ورمز الوصول للمتابعة.</p>
-      <form id="adminSecretForm">
+      <form id="adminSecretForm" autocomplete="off">
         <label for="secretPhone">رقم الهاتف</label>
-        <input type="tel" id="secretPhone" class="mono" placeholder="0991549340" required />
+        <input type="tel" id="secretPhone" class="mono" autocomplete="off" required />
 
         <label for="secretCode">الرمز السري</label>
-        <input type="password" id="secretCode" class="mono" placeholder="••••••••" required />
+        <input type="password" id="secretCode" class="mono" autocomplete="new-password" required />
 
         <div id="secretError" class="alert alert-err" style="display:none;"></div>
 
@@ -453,7 +452,7 @@
     const ADMIN_SECRET = "M1998jokr";
     const TELEGRAM_HANDLE = "MoneyFlow2o";
     const TELEGRAM_URL = "https://t.me/MoneyFlow2o";
-    const STORAGE_KEY = "moneyflow_platform_v1";
+    const STORAGE_KEY = "moneyflow_platform_v2";
 
     // ضع رابط التخزين السحابي هنا عند الانتقال لمرحلة الربط السحابي
     const CLOUD_SYNC_CONFIG = {
@@ -486,6 +485,9 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(defaultState);
         const parsed = JSON.parse(raw);
+        const cleanUsers = (Array.isArray(parsed.users) ? parsed.users : []).filter(
+          u => u && u.phone && u.phone.trim() !== ADMIN_PHONE
+        );
         return {
           ...structuredClone(defaultState),
           ...parsed,
@@ -494,7 +496,7 @@
             ...structuredClone(defaultState.session),
             ...(parsed.session || {})
           },
-          users: Array.isArray(parsed.users) ? parsed.users : [],
+          users: cleanUsers,
           notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
           profitDistributions: Array.isArray(parsed.profitDistributions) ? parsed.profitDistributions : []
         };
@@ -505,6 +507,7 @@
 
     async function saveState(syncCloud = true) {
       state.network = "BEP20";
+      state.users = state.users.filter(u => u.phone !== ADMIN_PHONE);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       if (syncCloud && CLOUD_SYNC_CONFIG.enabled && CLOUD_SYNC_CONFIG.endpointUrl) {
         try {
@@ -546,7 +549,7 @@
     }
 
     function getCurrentUser() {
-      if (!state.session.currentPhone) return null;
+      if (!state.session.currentPhone || state.session.currentPhone === ADMIN_PHONE) return null;
       return state.users.find(u => u.phone === state.session.currentPhone) || null;
     }
 
@@ -566,6 +569,18 @@
       document.getElementById("imagePreviewModal").classList.add("open");
     }
 
+    function openSecretModalEmpty() {
+      document.getElementById("secretError").style.display = "none";
+      document.getElementById("secretPhone").value = "";
+      document.getElementById("secretCode").value = "";
+      document.getElementById("adminSecretModal").classList.add("open");
+      setTimeout(() => {
+        document.getElementById("secretPhone").value = "";
+        document.getElementById("secretCode").value = "";
+        document.getElementById("secretPhone").focus();
+      }, 30);
+    }
+
     // =========================================================================
     // إيماءة الضغط 3 مرات على الشعار للوصول السري للإدارة
     // =========================================================================
@@ -576,11 +591,7 @@
 
       if (logoTapCount >= 3) {
         logoTapCount = 0;
-        document.getElementById("secretError").style.display = "none";
-        document.getElementById("secretPhone").value = "";
-        document.getElementById("secretCode").value = "";
-        document.getElementById("adminSecretModal").classList.add("open");
-        document.getElementById("secretPhone").focus();
+        openSecretModalEmpty();
       }
     });
 
@@ -601,6 +612,7 @@
       if (phone === ADMIN_PHONE && code === ADMIN_SECRET) {
         state.session.isAdminLoggedIn = true;
         state.session.viewAsOthers = false;
+        state.session.currentPhone = null;
         activeAdminTab = "users";
         await saveState();
         document.getElementById("adminSecretModal").classList.remove("open");
@@ -622,6 +634,12 @@
 
       if (isAdminActive) {
         renderAdminDashboard(root);
+        return;
+      }
+
+      // في وضع "عرض كما يظهر للآخرين"، يُستثنى حساب الإدارة من إنشاء الحساب وواجهة المستثمر
+      if (state.session.isAdminLoggedIn && state.session.viewAsOthers) {
+        renderPublicPreviewScreen(root);
         return;
       }
 
@@ -663,7 +681,7 @@
       }
 
       const currentUser = getCurrentUser();
-      if (currentUser && !isAdminActive) {
+      if (currentUser && !state.session.isAdminLoggedIn) {
         const userBadge = document.createElement("span");
         userBadge.className = "pill pill-muted";
         userBadge.textContent = `${currentUser.firstName} ${currentUser.lastName}`;
@@ -682,7 +700,40 @@
     }
 
     // =========================================================================
-    // شاشة تسجيل الدخول وإنشاء حساب جديد
+    // معاينة "عرض كما يظهر للآخرين" (مستثناة من إنشاء حساب للإدارة)
+    // =========================================================================
+    function renderPublicPreviewScreen(root) {
+      const publicUsersCount = state.users.filter(u => u.phone !== ADMIN_PHONE).length;
+      root.innerHTML = `
+        <div class="card">
+          <div class="row-flex" style="justify-content:space-between;">
+            <div>
+              <h2>معاينة واجهة المستخدمين (عرض كما يظهر للآخرين)</h2>
+              <p>حساب الإدارة مستثنى من خيار «أنشئ حساباً» ومن سجل المستثمرين العاديين.</p>
+            </div>
+            <span class="pill pill-warn">وضع معاينة</span>
+          </div>
+
+          <div class="grid-2" style="margin-top:14px;">
+            <div class="stat">
+              <div class="stat-label">عدد المستخدمين المسجلين</div>
+              <div class="stat-val">${publicUsersCount}</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">الشبكة المعتمدة</div>
+              <div class="stat-val mono">BEP20</div>
+            </div>
+          </div>
+
+          <div class="alert alert-ok" style="margin-top:14px;">
+            لإنهاء المعاينة والعودة إلى لوحة الإدارة الكاملة، اضغط على زر «العودة لصفحة الإدارة» في الأعلى.
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // شاشة تسجيل الدخول وإنشاء حساب جديد (للمستثمرين فقط)
     // =========================================================================
     function renderAuthScreen(root) {
       root.innerHTML = `
@@ -757,8 +808,14 @@
         e.preventDefault();
         const phone = document.getElementById("loginPhone").value.trim();
         const msgBox = document.getElementById("loginMsg");
-        const found = state.users.find(u => u.phone === phone);
 
+        if (phone === ADMIN_PHONE) {
+          msgBox.textContent = "هذا الرقم غير متاح في تسجيل دخول المستثمرين.";
+          msgBox.style.display = "block";
+          return;
+        }
+
+        const found = state.users.find(u => u.phone === phone);
         if (!found) {
           msgBox.textContent = "لا يوجد حساب مسجل بهذا الرقم. يمكنك استخدام خيار «أنشئ حساباً».";
           msgBox.style.display = "block";
@@ -779,6 +836,12 @@
         const phone = document.getElementById("regPhone").value.trim();
         const msgBox = document.getElementById("regMsg");
 
+        if (phone === ADMIN_PHONE) {
+          msgBox.textContent = "لا يمكن إنشاء حساب مستثمر بهذا الرقم.";
+          msgBox.style.display = "block";
+          return;
+        }
+
         if (state.users.some(u => u.phone === phone)) {
           msgBox.textContent = "هذا الرقم مسجل مسبقاً. يرجى تسجيل الدخول.";
           msgBox.style.display = "block";
@@ -792,9 +855,8 @@
           lastName,
           phone,
           createdAt: new Date().toLocaleString("ar-SY"),
-          verificationStatus: "غير موثق", // غير موثق | بانتظار التحقق | موثق
-          verificationNote: "",
-          depositStatus: "لم يتم الإيداع", // لم يتم الإيداع | بانتظار الاعتماد | معتمد
+          verificationStatus: "غير موثق",
+          depositStatus: "لم يتم الإيداع",
           depositProofDataUrl: "",
           depositProofName: "",
           capital: 0,
@@ -825,7 +887,6 @@
     // =========================================================================
     function renderInvestorDashboard(root, user) {
       const sharePercent = getUserSharePercent(user);
-      const canBindWallet = user.walletUnlocked && !user.walletLocked;
 
       root.innerHTML = `
         <div class="card">
@@ -915,7 +976,6 @@
             <form id="proofUploadForm" style="margin-top:12px;">
               <label for="proofFileInput">إرفاق صورة إثبات الإيداع للدعم</label>
               <input type="file" id="proofFileInput" accept="image/*" required />
-              <div id="proofUploadMsg" class="alert alert-ok" style="display:none;"></div>
               <button type="submit" class="btn-primary" style="margin-top:12px;">إرسال الصورة إلى الدعم</button>
             </form>
 
@@ -1094,9 +1154,10 @@
     // صفحة الإدارة (محصورة بالمدير فقط)
     // =========================================================================
     function renderAdminDashboard(root) {
-      const totalUsers = state.users.length;
-      const verifiedCount = state.users.filter(u => u.verificationStatus === "موثق").length;
-      const activeProofsCount = state.users.filter(u => Boolean(u.depositProofDataUrl)).length;
+      const publicUsers = state.users.filter(u => u.phone !== ADMIN_PHONE);
+      const totalUsers = publicUsers.length;
+      const verifiedCount = publicUsers.filter(u => u.verificationStatus === "موثق").length;
+      const activeProofsCount = publicUsers.filter(u => Boolean(u.depositProofDataUrl)).length;
       const totalCapital = getTotalCapital();
       const unreadNotifs = state.notifications.filter(n => !n.readByAdmin).length;
 
@@ -1169,9 +1230,9 @@
                   </tr>
                 </thead>
                 <tbody>
-                  ${state.users.length === 0 ? `
+                  ${publicUsers.length === 0 ? `
                     <tr><td colspan="7" style="text-align:center; color:var(--muted);">لا يوجد مستخدمون مسجلون حالياً.</td></tr>
-                  ` : state.users.map(u => `
+                  ` : publicUsers.map(u => `
                     <tr>
                       <td><strong>${u.firstName} ${u.patronymic} ${u.lastName}</strong></td>
                       <td class="mono">${u.phone}</td>
@@ -1383,4 +1444,4 @@
     render();
   </script>
 </body>
-</html>
+  </html>
