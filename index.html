@@ -472,9 +472,10 @@
     // =========================================================================
     const ADMIN_PHONE = "0991549340";
     const ADMIN_SECRET = "M1998jokr";
+    const ADMIN_BEP20_WALLET = "0x50e277e53f0a25fc445ac3e5d542011d6ca962c4";
     const TELEGRAM_HANDLE = "MoneyFlow2o";
     const TELEGRAM_URL = "https://t.me/MoneyFlow2o";
-    const STORAGE_KEY = "moneyflow_platform_complete_v1";
+    const STORAGE_KEY = "moneyflow_platform_v2_final";
 
     const CLOUD_SYNC_CONFIG = {
       enabled: false,
@@ -484,7 +485,7 @@
 
     const defaultState = {
       network: "BEP20",
-      adminWalletBEP20: "",
+      adminWalletBEP20: ADMIN_BEP20_WALLET,
       session: {
         currentPhone: null,
         isAdminLoggedIn: false,
@@ -512,6 +513,7 @@
       walletUnlocked: true,
       walletLocked: true,
       isPreviewOnly: true,
+      ledger: [],
       messages: [
         {
           sender: "admin",
@@ -523,6 +525,7 @@
 
     let state = loadLocalState();
     let activeUserNav = "home"; // home | operations | chat | profile
+    let operationsFocusSection = "all"; // all | deposit | send
     let activeAdminTab = "users"; // users | notifications | profits | settings
     let logoTapCount = 0;
     let logoTapTimer = null;
@@ -532,13 +535,19 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(defaultState);
         const parsed = JSON.parse(raw);
-        const cleanUsers = (Array.isArray(parsed.users) ? parsed.users : []).filter(
-          u => u && u.phone && u.phone.trim() !== ADMIN_PHONE && !u.isPreviewOnly
-        );
+        const cleanUsers = (Array.isArray(parsed.users) ? parsed.users : [])
+          .filter(u => u && u.phone && u.phone.trim() !== ADMIN_PHONE && !u.isPreviewOnly)
+          .map(u => ({
+            ...u,
+            ledger: Array.isArray(u.ledger) ? u.ledger : [],
+            messages: Array.isArray(u.messages) ? u.messages : []
+          }));
+
         return {
           ...structuredClone(defaultState),
           ...parsed,
           network: "BEP20",
+          adminWalletBEP20: parsed.adminWalletBEP20 || ADMIN_BEP20_WALLET,
           session: {
             ...structuredClone(defaultState.session),
             ...(parsed.session || {})
@@ -554,8 +563,10 @@
 
     async function saveState(syncCloud = true) {
       state.network = "BEP20";
+      if (!state.adminWalletBEP20) state.adminWalletBEP20 = ADMIN_BEP20_WALLET;
       state.users = state.users.filter(u => u && u.phone && u.phone.trim() !== ADMIN_PHONE && !u.isPreviewOnly);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
       if (syncCloud && CLOUD_SYNC_CONFIG.enabled && CLOUD_SYNC_CONFIG.endpointUrl) {
         try {
           await fetch(CLOUD_SYNC_CONFIG.endpointUrl, {
@@ -769,6 +780,7 @@
       nav.querySelectorAll("[data-nav]").forEach(btn => {
         btn.onclick = () => {
           activeUserNav = btn.getAttribute("data-nav");
+          if (activeUserNav === "operations") operationsFocusSection = "all";
           render();
         };
       });
@@ -914,6 +926,7 @@
           recipientWallet: "",
           walletUnlocked: false,
           walletLocked: false,
+          ledger: [],
           messages: [
             {
               sender: "admin",
@@ -941,6 +954,7 @@
     function renderInvestorScreen(root, user) {
       const sharePct = getUserSharePercent(user);
       const isPreviewMode = Boolean(user.isPreviewOnly);
+      const adminWallet = state.adminWalletBEP20 || ADMIN_BEP20_WALLET;
 
       if (activeUserNav === "home") {
         root.innerHTML = `
@@ -972,13 +986,13 @@
 
             <div class="action-tiles">
               <button type="button" class="action-tile" id="goDepositTile">
-                <span>إيداع وإثبات</span>
+                <span>إيداع</span>
+              </button>
+              <button type="button" class="action-tile" id="goSendTile">
+                <span>إرسال</span>
               </button>
               <button type="button" class="action-tile" id="reinvestTile" ${Number(user.profitsBalance || 0) <= 0 ? "disabled" : ""}>
-                <span>زيادة رأس المال من الأرباح</span>
-              </button>
-              <button type="button" class="action-tile" id="goChatTile">
-                <span>الدعم المباشر</span>
+                <span>زيادة رأس المال</span>
               </button>
             </div>
           </div>
@@ -1015,8 +1029,17 @@
           </div>
         `;
 
-        document.getElementById("goDepositTile").onclick = () => { activeUserNav = "operations"; render(); };
-        document.getElementById("goChatTile").onclick = () => { activeUserNav = "chat"; render(); };
+        document.getElementById("goDepositTile").onclick = () => {
+          activeUserNav = "operations";
+          operationsFocusSection = "deposit";
+          render();
+        };
+
+        document.getElementById("goSendTile").onclick = () => {
+          activeUserNav = "operations";
+          operationsFocusSection = "send";
+          render();
+        };
 
         const reinvestTile = document.getElementById("reinvestTile");
         if (reinvestTile) {
@@ -1025,6 +1048,14 @@
             if (amt <= 0) return;
             user.capital = Number(user.capital || 0) + amt;
             user.profitsBalance = 0;
+            user.ledger = user.ledger || [];
+            user.ledger.unshift({
+              kind: "زيادة رأس المال من الأرباح",
+              network: "BEP20",
+              amount: amt,
+              status: "مكتمل",
+              time: new Date().toLocaleString("ar-SY")
+            });
             if (!isPreviewMode) {
               addNotification("reinvest", `${user.firstName} ${user.lastName} زاد رأس المال من الأرباح بمقدار ${formatMoney(amt)}`, user.phone);
               await saveState();
@@ -1036,88 +1067,113 @@
       }
 
       if (activeUserNav === "operations") {
+        const showDeposit = operationsFocusSection === "all" || operationsFocusSection === "deposit";
+        const showSend = operationsFocusSection === "all" || operationsFocusSection === "send";
+
         root.innerHTML = `
-          <div class="card">
-            <h3>إيداع وتكبير رأس المال (BEP20 حصراً)</h3>
-            <p>يتم الإيداع حصراً على شبكة <strong>BEP20</strong>، ثم إرفاق صورة الإثبات للدعم بانتظار اعتماد الإدارة.</p>
+          ${showDeposit ? `
+            <div class="card" id="depositSection">
+              <h3>إيداع وتكبير رأس المال (BEP20 حصراً)</h3>
+              <p>يتم الإيداع حصراً على شبكة <strong>BEP20</strong>، ثم إرفاق صورة الإثبات للدعم بانتظار اعتماد الإدارة.</p>
 
-            <div class="card-sub">
-              <div class="stat-label">عنوان محفظة الإدارة (BEP20)</div>
-              <div class="row-flex" style="margin-top:6px;">
-                <input type="text" class="mono" readonly value="${state.adminWalletBEP20 || "يتم تحديده من الإدارة"}" style="flex:1;" />
-                <button type="button" class="btn-ghost btn-sm" id="copyWalletBtn">نسخ</button>
-              </div>
-            </div>
-
-            <form id="proofForm" style="margin-top:12px;">
-              <label for="proofInput">إرفاق صورة إثبات الإيداع للدعم</label>
-              <input type="file" id="proofInput" accept="image/*" required />
-              <button type="submit" class="btn-primary" style="margin-top:12px;">إرسال صورة الإثبات</button>
-            </form>
-
-            ${user.depositProofDataUrl ? `
               <div class="card-sub">
-                <div class="row-flex" style="justify-content:space-between;">
-                  <span>الإثبات المرفق: <strong>${user.depositProofName || "صورة الإيداع"}</strong></span>
-                  <button type="button" class="btn-ghost btn-sm" id="viewProofBtn">معاينة الصورة</button>
+                <div class="stat-label">عنوان محفظة الإدارة المستقبِلة (BEP20)</div>
+                <div class="row-flex" style="margin-top:6px;">
+                  <input type="text" class="mono" readonly value="${adminWallet}" style="flex:1;" />
+                  <button type="button" class="btn-ghost btn-sm" id="copyWalletBtn">نسخ</button>
                 </div>
               </div>
-            ` : ""}
-          </div>
 
-          <div class="card">
-            <h3>المحفظة المستقبِلة (BEP20)</h3>
-            ${!user.walletUnlocked ? `
-              <div class="alert alert-warn">
-                ربط المحفظة المستقبِلة مقفل حالياً. يُفتح فقط بعد إتمام الإيداع وإرفاق الصورة واعتماد الإدارة.
-              </div>
-            ` : user.walletLocked ? `
-              <div class="alert alert-ok">
-                المحفظة المستقبِلة مربوطة ومقفلة: <span class="mono"><strong>${user.recipientWallet}</strong></span>
-              </div>
-              <p style="margin-top:10px;">
-                لتغيير المحفظة بعد القفل، تواصل مع الإدارة أو عبر تيليجرام:
-                <a href="${TELEGRAM_URL}" target="_blank" rel="noopener noreferrer" style="color:var(--gold); font-weight:700;">@${TELEGRAM_HANDLE}</a>
-              </p>
-            ` : `
-              <form id="bindWalletForm">
-                <label for="recipientWalletField">عنوان المحفظة المستقبِلة (BEP20 — سيتم قفلها بعد الحفظ)</label>
-                <input type="text" id="recipientWalletField" class="mono" required />
-                <button type="submit" class="btn-success" style="margin-top:12px;">ربط وقفل المحفظة</button>
+              <form id="proofForm" style="margin-top:12px;">
+                <label for="proofInput">إرفاق صورة إثبات الإيداع للدعم</label>
+                <input type="file" id="proofInput" accept="image/*" required />
+                <button type="submit" class="btn-primary" style="margin-top:12px;">إرسال صورة الإثبات</button>
               </form>
-            `}
-          </div>
+
+              ${user.depositProofDataUrl ? `
+                <div class="card-sub">
+                  <div class="row-flex" style="justify-content:space-between;">
+                    <span>الإثبات المرفق: <strong>${user.depositProofName || "صورة الإيداع"}</strong></span>
+                    <button type="button" class="btn-ghost btn-sm" id="viewProofBtn">معاينة الصورة</button>
+                  </div>
+                </div>
+              ` : ""}
+            </div>
+          ` : ""}
+
+          ${showSend ? `
+            <div class="card" id="sendSection">
+              <h3>إرسال / المحفظة المستقبِلة (BEP20)</h3>
+              ${!user.walletUnlocked ? `
+                <div class="alert alert-warn">
+                  ربط المحفظة المستقبِلة مقفل حالياً. يُفتح فقط بعد إتمام الإيداع وإرفاق الصورة واعتماد الإدارة.
+                </div>
+              ` : user.walletLocked ? `
+                <div class="alert alert-ok">
+                  المحفظة المستقبِلة مربوطة ومقفلة: <span class="mono"><strong>${user.recipientWallet}</strong></span>
+                </div>
+                <p style="margin-top:10px;">
+                  لتغيير المحفظة بعد القفل، تواصل مع الإدارة أو عبر حساب تيليجرام:
+                  <a href="${TELEGRAM_URL}" target="_blank" rel="noopener noreferrer" style="color:var(--gold); font-weight:700;">@${TELEGRAM_HANDLE}</a>
+                </p>
+                <form id="sendFundsForm" style="margin-top:12px;">
+                  <label for="sendAmount">مبلغ الإرسال من الأرباح المتاحة (USDT - BEP20)</label>
+                  <input type="number" id="sendAmount" step="0.01" min="0.01" required />
+                  <button type="submit" class="btn-primary" style="margin-top:12px;" ${Number(user.profitsBalance || 0) <= 0 ? "disabled" : ""}>تأكيد الإرسال</button>
+                </form>
+              ` : `
+                <form id="bindWalletForm">
+                  <label for="recipientWalletField">عنوان المحفظة المستقبِلة (BEP20 — سيتم قفلها بعد الحفظ)</label>
+                  <input type="text" id="recipientWalletField" class="mono" required />
+                  <button type="submit" class="btn-success" style="margin-top:12px;">ربط وقفل المحفظة</button>
+                </form>
+              `}
+            </div>
+          ` : ""}
         `;
 
-        document.getElementById("copyWalletBtn").onclick = () => {
-          if (!state.adminWalletBEP20) return;
-          navigator.clipboard?.writeText(state.adminWalletBEP20);
-          showToast("تم نسخ العنوان");
-        };
-
-        document.getElementById("proofForm").addEventListener("submit", (e) => {
-          e.preventDefault();
-          const f = document.getElementById("proofInput").files?.[0];
-          if (!f) return;
-          const reader = new FileReader();
-          reader.onload = async () => {
-            user.depositProofDataUrl = reader.result;
-            user.depositProofName = f.name;
-            if (user.depositStatus !== "معتمد") user.depositStatus = "بانتظار الاعتماد";
-            user.messages.push({
-              sender: "user",
-              text: `تم إرفاق صورة إثبات الإيداع (BEP20): ${f.name}`,
-              time: new Date().toLocaleString("ar-SY")
-            });
-            if (!isPreviewMode) {
-              addNotification("deposit_proof", `إرفاق صورة إثبات إيداع من ${user.firstName} ${user.lastName} (${user.phone})`, user.phone);
-              await saveState();
-            }
-            showToast(isPreviewMode ? "تمت تجربة الإرفاق في وضع المعاينة" : "تم إرسال الصورة وتنبيه الإدارة");
-            render();
+        const copyWalletBtn = document.getElementById("copyWalletBtn");
+        if (copyWalletBtn) {
+          copyWalletBtn.onclick = () => {
+            navigator.clipboard?.writeText(adminWallet);
+            showToast("تم نسخ عنوان محفظة الإدارة");
           };
-          reader.readAsDataURL(f);
-        });
+        }
+
+        const proofForm = document.getElementById("proofForm");
+        if (proofForm) {
+          proofForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const f = document.getElementById("proofInput").files?.[0];
+            if (!f) return;
+            const reader = new FileReader();
+            reader.onload = async () => {
+              user.depositProofDataUrl = reader.result;
+              user.depositProofName = f.name;
+              if (user.depositStatus !== "معتمد") user.depositStatus = "بانتظار الاعتماد";
+              user.ledger = user.ledger || [];
+              user.ledger.unshift({
+                kind: "إرفاق إثبات إيداع",
+                network: "BEP20",
+                amount: 0,
+                status: user.depositStatus,
+                time: new Date().toLocaleString("ar-SY")
+              });
+              user.messages.push({
+                sender: "user",
+                text: `تم إرفاق صورة إثبات الإيداع (BEP20): ${f.name}`,
+                time: new Date().toLocaleString("ar-SY")
+              });
+              if (!isPreviewMode) {
+                addNotification("deposit_proof", `إرفاق صورة إثبات إيداع من ${user.firstName} ${user.lastName} (${user.phone})`, user.phone);
+                await saveState();
+              }
+              showToast(isPreviewMode ? "تمت تجربة الإرفاق في وضع المعاينة" : "تم إرسال الصورة وتنبيه الإدارة");
+              render();
+            };
+            reader.readAsDataURL(f);
+          });
+        }
 
         const viewProofBtn = document.getElementById("viewProofBtn");
         if (viewProofBtn) viewProofBtn.onclick = () => openImageModal(user.depositProofDataUrl);
@@ -1135,6 +1191,37 @@
               await saveState();
             }
             showToast("تم ربط وقفل المحفظة المستقبِلة");
+            render();
+          });
+        }
+
+        const sendForm = document.getElementById("sendFundsForm");
+        if (sendForm) {
+          sendForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const amt = Number(document.getElementById("sendAmount").value);
+            if (isNaN(amt) || amt <= 0) {
+              showToast("يرجى إدخال مبلغ صحيح");
+              return;
+            }
+            if (amt > Number(user.profitsBalance || 0)) {
+              showToast("المبلغ يتجاوز الأرباح المتاحة");
+              return;
+            }
+            user.profitsBalance = Number(user.profitsBalance || 0) - amt;
+            user.ledger = user.ledger || [];
+            user.ledger.unshift({
+              kind: "إرسال أرباح",
+              network: "BEP20",
+              amount: amt,
+              status: "مكتمل",
+              time: new Date().toLocaleString("ar-SY")
+            });
+            if (!isPreviewMode) {
+              addNotification("send_request", `طلب إرسال ${formatMoney(amt)} من ${user.firstName} ${user.lastName} إلى محفظته المقفلة`, user.phone);
+              await saveState();
+            }
+            showToast("تم تسجيل عملية الإرسال");
             render();
           });
         }
@@ -1181,15 +1268,54 @@
       }
 
       if (activeUserNav === "profile") {
+        const userLedger = Array.isArray(user.ledger) ? user.ledger : [];
         root.innerHTML = `
           <div class="card">
-            <h3>الملف الشخصي</h3>
+            <div class="row-flex" style="justify-content:space-between;">
+              <div>
+                <h2>${user.firstName} ${user.patronymic} ${user.lastName}</h2>
+                <p class="mono">${user.phone}</p>
+              </div>
+              <div class="row-flex">
+                <span class="pill ${user.verificationStatus === "موثق" ? "pill-ok" : "pill-warn"}">${user.verificationStatus}</span>
+                <span class="pill ${user.depositStatus === "معتمد" ? "pill-ok" : "pill-muted"}">${user.depositStatus}</span>
+              </div>
+            </div>
+
             <div class="card-sub">
-              <div>الاسم الكامل: <strong>${user.firstName} ${user.patronymic} ${user.lastName}</strong></div>
-              <div style="margin-top:6px;">رقم الهاتف: <span class="mono"><strong>${user.phone}</strong></span></div>
-              <div style="margin-top:6px;">حالة التحقق: <strong>${user.verificationStatus}</strong></div>
+              <div>حالة التحقق: <strong>${user.verificationStatus}</strong></div>
               <div style="margin-top:6px;">حالة الإيداع: <strong>${user.depositStatus}</strong></div>
               <div style="margin-top:6px;">الشبكة المعتمدة: <strong class="mono">BEP20</strong></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>سجل الإيداع والسحب</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>العملية</th>
+                    <th>الشبكة</th>
+                    <th>المبلغ</th>
+                    <th>الحالة</th>
+                    <th>التاريخ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${userLedger.length === 0 ? `
+                    <tr><td colspan="5" style="text-align:center; color:var(--muted);">لا توجد عمليات إيداع أو سحب مسجلة بعد.</td></tr>
+                  ` : userLedger.map(item => `
+                    <tr>
+                      <td><strong>${item.kind}</strong></td>
+                      <td class="mono">${item.network || "BEP20"}</td>
+                      <td>${formatMoney(item.amount)}</td>
+                      <td><span class="pill ${item.status === "معتمد" || item.status === "مكتمل" ? "pill-ok" : "pill-warn"}">${item.status}</span></td>
+                      <td>${item.time}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
             </div>
           </div>
         `;
@@ -1341,6 +1467,14 @@
             u.capital = Number(u.capital || 0) + amt;
             u.depositStatus = "معتمد";
             u.walletUnlocked = true;
+            u.ledger = u.ledger || [];
+            u.ledger.unshift({
+              kind: "إيداع رأس المال",
+              network: "BEP20",
+              amount: amt,
+              status: "معتمد",
+              time: new Date().toLocaleString("ar-SY")
+            });
             u.messages.push({
               sender: "admin",
               text: `تم اعتماد إيداع بقيمة ${formatMoney(amt)} وإضافته لرأس المال، وتم فتح ربط المحفظة المستقبِلة.`,
@@ -1444,7 +1578,7 @@
             <h3>إعدادات المحفظة (BEP20) والمزامنة السحابية</h3>
             <form id="settingsForm">
               <label for="walletSetting">عنوان محفظة الإدارة (BEP20 حصراً)</label>
-              <input type="text" id="walletSetting" class="mono" value="${state.adminWalletBEP20}" required />
+              <input type="text" id="walletSetting" class="mono" value="${state.adminWalletBEP20 || ADMIN_BEP20_WALLET}" required />
 
               <label for="cloudSetting">رابط التخزين السحابي (للمزامنة بين الهواتف)</label>
               <input type="url" id="cloudSetting" class="mono" value="${CLOUD_SYNC_CONFIG.endpointUrl}" placeholder="https://..." />
@@ -1456,7 +1590,7 @@
 
         document.getElementById("settingsForm").addEventListener("submit", async (e) => {
           e.preventDefault();
-          state.adminWalletBEP20 = document.getElementById("walletSetting").value.trim();
+          state.adminWalletBEP20 = document.getElementById("walletSetting").value.trim() || ADMIN_BEP20_WALLET;
           const url = document.getElementById("cloudSetting").value.trim();
           CLOUD_SYNC_CONFIG.endpointUrl = url;
           CLOUD_SYNC_CONFIG.enabled = Boolean(url);
