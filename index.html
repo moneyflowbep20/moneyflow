@@ -3,22 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MoneyFlow — منصة الاستثمار الرقمي الآمن</title>
+  <title>MoneyFlow — منصة الإدارة والمستثمر</title>
   <style>
     :root {
-      --bg: #0c0f14;
-      --panel: #141820;
-      --panel-2: #191e28;
-      --input-bg: #222733;
-      --border: rgba(212, 175, 55, 0.28);
-      --border-soft: rgba(255, 255, 255, 0.08);
-      --gold: #e5b94c;
-      --gold-2: #c9972c;
-      --gold-text: #181204;
-      --text: #f3f4f6;
-      --muted: #9aa3b2;
-      --danger: #ef4444;
-      --success: #22c55e;
+      --bg-main: #0b1210;
+      --bg-card: #121c19;
+      --bg-card-soft: #17231f;
+      --bg-input: #0e1613;
+      --border: #243630;
+      --text-main: #eef5f2;
+      --text-muted: #9eb3ab;
+      --accent: #1ea866;
+      --accent-dark: #125c38;
+      --accent-soft: rgba(30, 168, 102, 0.14);
+      --danger: #d9534f;
+      --danger-soft: rgba(217, 83, 79, 0.14);
+      --warn: #e0a126;
+      --warn-soft: rgba(224, 161, 38, 0.15);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
     }
 
     * {
@@ -28,1145 +32,1279 @@
     }
 
     body {
-      min-height: 100vh;
-      background:
-        radial-gradient(circle at top center, rgba(212, 175, 55, 0.09), transparent 45%),
-        var(--bg);
-      color: var(--text);
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
-      display: flex;
-      justify-content: center;
-      padding: 20px 14px 86px;
+      background: radial-gradient(circle at top, #13221c 0%, var(--bg-main) 55%);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.55;
+      padding-bottom: 92px;
     }
 
-    .page-wrap {
-      width: 100%;
-      max-width: 450px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 18px 14px;
     }
 
-    .brand-header {
+    .perf-banner {
+      background: var(--warn-soft);
+      border: 1px solid rgba(224, 161, 38, 0.35);
+      color: #f6d488;
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 0.88rem;
       text-align: center;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
+      font-weight: 600;
     }
 
-    .brand-title {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 30px;
-      font-weight: 800;
-      letter-spacing: 0.3px;
-      color: var(--text);
-    }
-
-    .brand-diamond {
-      color: var(--gold);
-      font-size: 20px;
-      transform: translateY(-2px);
-    }
-
-    .brand-subtitle {
-      margin-top: 5px;
-      font-size: 13.5px;
-      color: var(--muted);
-    }
-
-    .topbar {
-      width: 100%;
+    .sync-bar {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
       margin-bottom: 16px;
-      background: rgba(20, 24, 32, 0.9);
-      border: 1px solid var(--border-soft);
-      border-radius: 14px;
-      padding: 10px 12px;
+      font-size: 0.85rem;
     }
 
-    .user-chip {
-      display: inline-flex;
+    .sync-status {
+      display: flex;
       align-items: center;
-      gap: 7px;
-      background: var(--input-bg);
-      border: 1px solid var(--border-soft);
-      padding: 7px 12px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text);
+      gap: 8px;
+      color: var(--text-muted);
     }
 
-    .icon-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      border: 1px solid var(--border-soft);
-      background: var(--input-bg);
-      color: var(--text);
-      font-size: 15px;
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    .dot.offline {
+      background: var(--danger);
+    }
+
+    .top-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      letter-spacing: 0.3px;
+      color: #ffffff;
+    }
+
+    .brand p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .mode-switch {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, select, input {
+      font-family: inherit;
+      color: var(--text-main);
+    }
+
+    button {
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      font-size: 0.88rem;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+      transition: all 0.18s ease;
     }
 
-    .screen-heading {
-      text-align: center;
-      margin-bottom: 20px;
+    button:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
     }
 
-    .screen-heading h1 {
-      font-size: 24px;
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #06130d;
       font-weight: 700;
-      margin-bottom: 7px;
     }
 
-    .screen-heading p {
-      font-size: 13.5px;
-      color: var(--muted);
+    button.primary:hover {
+      background: #24bf75;
+    }
+
+    button.danger {
+      background: var(--danger-soft);
+      border-color: rgba(217, 83, 79, 0.45);
+      color: #ff9d9a;
+    }
+
+    button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #7ef0b7;
+      font-weight: 600;
     }
 
     .card {
-      width: 100%;
-      background: linear-gradient(180deg, rgba(25, 30, 40, 0.96), rgba(16, 20, 27, 0.98));
+      background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 20px 16px;
-      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
-      margin-bottom: 14px;
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
     }
 
-    .wallet-hero {
-      background:
-        radial-gradient(circle at top left, rgba(229, 185, 76, 0.2), transparent 55%),
-        linear-gradient(145deg, #252014, #141820 65%);
-      border: 1px solid rgba(229, 185, 76, 0.42);
-      border-radius: 18px;
-      padding: 18px 16px;
-      margin-bottom: 14px;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
-    }
-
-    .wallet-top-row {
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 14px;
     }
 
-    .verify-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 11px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      background: rgba(34, 197, 94, 0.14);
-      color: #86efac;
-      border: 1px solid rgba(34, 197, 94, 0.35);
-    }
-
-    .verify-badge.unverified {
-      background: rgba(239, 68, 68, 0.14);
-      color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.35);
-    }
-
-    .wallet-greeting {
-      font-size: 18px;
-      font-weight: 800;
-      margin-bottom: 10px;
-    }
-
-    .wallet-stats {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
-
-    .capital-amount {
-      font-size: 26px;
-      font-weight: 800;
-      color: var(--gold);
-      margin-top: 3px;
-    }
-
-    .perf-box {
-      text-align: left;
-    }
-
-    .perf-val {
-      display: inline-block;
-      margin-top: 4px;
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      background: rgba(229, 185, 76, 0.14);
-      color: var(--gold);
-      border: 1px solid var(--border);
-    }
-
-    .wallet-addr-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: rgba(12, 15, 20, 0.65);
-      border: 1px solid var(--border-soft);
-      border-radius: 11px;
-      padding: 9px 12px;
-      font-size: 12.5px;
-      margin-bottom: 12px;
-    }
-
-    .mini-copy-btn {
-      background: var(--input-bg);
-      color: var(--gold);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .tabs-bar {
+    .grid-2 {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      background: var(--panel);
-      border: 1px solid var(--border-soft);
-      border-radius: 13px;
-      padding: 5px;
-      margin-bottom: 14px;
-      width: 100%;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 14px;
     }
 
-    .tab-btn {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      padding: 9px 8px;
-      border-radius: 9px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      font-family: inherit;
-    }
-
-    .tab-btn.active {
-      background: var(--input-bg);
-      color: var(--gold);
-      border: 1px solid var(--border);
-    }
-
-    .section-title {
-      font-size: 16px;
-      font-weight: 800;
-      margin-bottom: 12px;
-      color: var(--text);
-    }
-
-    .offer-card {
-      background: var(--panel);
-      border: 1px solid var(--border-soft);
-      border-radius: 15px;
-      padding: 15px 14px;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 12px;
     }
 
-    .offer-card.featured {
-      border-color: rgba(229, 185, 76, 0.45);
-      background: linear-gradient(180deg, rgba(35, 30, 18, 0.9), rgba(20, 24, 32, 0.95));
-    }
-
-    .offer-title {
-      font-size: 15px;
-      font-weight: 800;
-      margin-bottom: 5px;
-    }
-
-    .offer-meta {
-      font-size: 12.5px;
-      color: var(--muted);
-      line-height: 1.55;
-    }
-
-    .tag-popular {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      background: rgba(229, 185, 76, 0.18);
-      color: var(--gold);
+    .stat-box {
+      background: var(--bg-card-soft);
       border: 1px solid var(--border);
-      padding: 2px 8px;
-      border-radius: 999px;
-      margin-bottom: 6px;
+      border-radius: var(--radius-sm);
+      padding: 14px;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #ffffff;
     }
 
     .field {
-      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
     }
 
     .field label {
-      display: block;
-      font-size: 13.5px;
-      font-weight: 600;
-      color: #e5e7eb;
-      margin-bottom: 7px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
     }
 
-    .input-box {
-      position: relative;
-      display: flex;
-      align-items: center;
-      background: var(--input-bg);
-      border: 1px solid var(--border-soft);
-      border-radius: 11px;
-    }
-
-    .input-box:focus-within {
-      border-color: var(--gold);
-    }
-
-    .input-box input,
-    .input-box select {
-      width: 100%;
-      background: transparent;
-      border: none;
+    input, select {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.92rem;
       outline: none;
-      color: var(--text);
-      font-size: 14px;
-      padding: 12px 14px 12px 38px;
-      font-family: inherit;
     }
 
-    .input-box select option {
-      background: var(--panel);
-      color: var(--text);
+    input:focus, select:focus {
+      border-color: var(--accent);
     }
 
-    .input-box input::placeholder {
-      color: #6f7785;
-    }
-
-    .input-icon {
-      position: absolute;
-      left: 12px;
-      color: #7c8594;
-      font-size: 15px;
-      pointer-events: none;
-    }
-
-    .btn {
-      width: 100%;
-      border: none;
-      border-radius: 11px;
-      padding: 12.5px 15px;
-      font-size: 14.5px;
-      font-weight: 700;
-      cursor: pointer;
+    .verified-badge {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      gap: 8px;
-      font-family: inherit;
-      text-decoration: none;
+      gap: 4px;
+      background: var(--accent-soft);
+      color: #6df0af;
+      border: 1px solid rgba(30, 168, 102, 0.45);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-right: 6px;
     }
 
-    .btn-gold {
-      background: linear-gradient(180deg, var(--gold), var(--gold-2));
-      color: var(--gold-text);
-      box-shadow: 0 8px 20px rgba(212, 175, 55, 0.22);
-      margin-bottom: 10px;
+    .unverified-tag {
+      display: inline-block;
+      background: var(--bg-card-soft);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      margin-right: 6px;
     }
 
-    .btn-secondary {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border-soft);
+    .status-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
     }
 
-    .btn-sm {
-      width: auto;
-      padding: 8px 12px;
-      font-size: 12.5px;
-      margin-bottom: 0;
+    .st-review { background: var(--warn-soft); color: #f6d488; }
+    .st-proof { background: rgba(66, 153, 225, 0.16); color: #90cdf4; }
+    .st-approved { background: var(--accent-soft); color: #6df0af; }
+    .st-rejected { background: var(--danger-soft); color: #ff9d9a; }
+
+    .table-wrap {
+      overflow-x: auto;
     }
 
-    .deposit-box {
-      background: var(--panel);
-      border: 1px solid var(--border-soft);
-      border-radius: 15px;
-      padding: 15px 14px;
-      margin-top: 8px;
-    }
-
-    .deposit-addr {
-      background: var(--input-bg);
-      border: 1px solid var(--border-soft);
-      border-radius: 10px;
-      padding: 10px;
-      font-size: 12px;
-      word-break: break-all;
-      color: #e5e7eb;
-      margin: 10px 0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .notice-box {
+    table {
       width: 100%;
-      margin-top: 12px;
-      background: rgba(212, 175, 55, 0.08);
-      border: 1px solid rgba(212, 175, 55, 0.28);
-      border-radius: 13px;
-      padding: 12px 13px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 12.5px;
-      line-height: 1.55;
-      color: #e5d8a8;
+      border-collapse: collapse;
+      font-size: 0.88rem;
     }
 
-    .support-link {
-      width: 100%;
-      margin-top: 10px;
-      background: var(--panel);
-      border: 1px solid var(--border-soft);
-      border-radius: 13px;
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      color: var(--text);
-      text-decoration: none;
-      font-size: 13.5px;
-      font-weight: 600;
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
     }
 
-    .item-row {
-      background: var(--input-bg);
-      border: 1px solid var(--border-soft);
-      border-radius: 12px;
-      padding: 12px;
-      margin-top: 10px;
-      font-size: 13px;
-      line-height: 1.65;
-    }
-
-    .msg-box {
-      margin-top: 11px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 13px;
-      line-height: 1.5;
-    }
-
-    .msg-error {
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      color: #fca5a5;
-    }
-
-    .msg-success {
-      background: rgba(34, 197, 94, 0.14);
-      border: 1px solid rgba(34, 197, 94, 0.35);
-      color: #86efac;
+    th {
+      color: var(--text-muted);
+      font-weight: 700;
+      background: var(--bg-card-soft);
     }
 
     .bottom-nav {
       position: fixed;
       bottom: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 100%;
-      max-width: 450px;
-      background: rgba(16, 20, 27, 0.96);
-      border-top: 1px solid var(--border-soft);
+      left: 0;
+      right: 0;
+      background: rgba(13, 21, 18, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      padding: 8px 6px 10px;
-      z-index: 40;
+      z-index: 50;
     }
 
-    .nav-item {
-      background: transparent;
+    .nav-btn {
       border: none;
-      color: var(--muted);
-      font-size: 11.5px;
-      font-weight: 600;
+      border-radius: 0;
+      background: transparent;
+      padding: 10px 6px;
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       gap: 4px;
-      cursor: pointer;
-      font-family: inherit;
-      text-decoration: none;
+      font-size: 0.8rem;
+      color: var(--text-muted);
     }
 
-    .nav-item.active {
-      color: var(--gold);
+    .nav-btn.active {
+      background: var(--accent-soft);
+      color: #6df0af;
+      border-top: 2px solid var(--accent);
     }
 
-    .footer-note {
-      margin-top: 18px;
-      font-size: 12px;
-      color: #6d7584;
-      text-align: center;
+    .support-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--accent-dark);
+      border: 1px solid rgba(30, 168, 102, 0.5);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .chat-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      max-height: 260px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .msg {
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      max-width: 85%;
+    }
+
+    .msg.investor {
+      background: var(--accent-soft);
+      border: 1px solid rgba(30, 168, 102, 0.35);
+      align-self: flex-start;
+    }
+
+    .msg.admin {
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border);
+      align-self: flex-end;
+    }
+
+    .msg-meta {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--accent);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow);
+      z-index: 100;
+      font-size: 0.88rem;
+      display: none;
     }
 
     .hidden {
       display: none !important;
     }
+
+    .note-box {
+      background: var(--bg-card-soft);
+      border-right: 3px solid var(--accent);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
   </style>
 </head>
 <body>
-  <div class="page-wrap">
-    <header class="brand-header">
-      <div class="brand-title">
-        <span>MoneyFlow</span>
-        <span class="brand-diamond">✦</span>
+  <div id="toast" class="toast"></div>
+
+  <div class="container">
+    <div class="perf-banner">
+      تنبيه هام: الأداء الفعلي متغير وغير مضمون مسبقاً، وتخضع النتائج للتغيرات الفعلية في السوق.
+    </div>
+
+    <div class="sync-bar">
+      <div class="sync-status">
+        <span id="netDot" class="dot"></span>
+        <span id="netText">جاري فحص الاتصال بالإنترنت...</span>
+        <span id="syncState">• جاهز</span>
       </div>
-      <div class="brand-subtitle">منصة الاستثمار الرقمي الآمن</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+        <span style="font-size: 0.8rem; color: var(--text-muted);">المستثمر النشط:</span>
+        <select id="activeInvestorSelect" onchange="switchActiveInvestor(this.value)"></select>
+        <button onclick="manualSync()">مزامنة الآن</button>
+      </div>
+    </div>
+
+    <header class="top-header">
+      <div class="brand">
+        <h1>MoneyFlow</h1>
+        <p id="roleSubtitle">منصة موحدة لإدارة الحسابات والأرباح وواجهة المستثمر</p>
+      </div>
+      <div class="mode-switch">
+        <button id="btnAdminMode" onclick="setMode('admin')">لوحة الإدارة</button>
+        <button id="btnInvestorMode" class="active" onclick="setMode('investor')">واجهة المستثمر</button>
+        <button id="btnPreviewMode" onclick="togglePreviewAsOther()">عرض كما يراه الآخرون</button>
+      </div>
     </header>
 
-    <!-- 1. شاشة تسجيل الدخول -->
-    <main id="loginScreen" style="width: 100%;">
-      <div class="screen-heading">
-        <h1>تسجيل دخول المستثمر</h1>
-        <p>أدخل بياناتك للوصول إلى محفظتك ومسارات الاستثمار</p>
-      </div>
-
-      <section class="card">
-        <form id="loginForm">
+    <section id="adminPanel" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>إعدادات الحفظ السحابي والشفافية</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+            <button id="btnToggleDist" onclick="toggleDistributionVisibility()">إظهار / إخفاء تفاصيل التوزيع</button>
+            <button onclick="exportStateJson()">تصدير نسخة احتياطية</button>
+            <button class="danger" onclick="resetDemoData()">إعادة ضبط البيانات</button>
+          </div>
+        </div>
+        <div class="grid-2">
           <div class="field">
-            <label for="loginFirstName">الاسم الأول</label>
-            <div class="input-box">
-              <input id="loginFirstName" type="text" placeholder="أدخل الاسم الأول" required />
-              <span class="input-icon">👤</span>
-            </div>
+            <label>رابط مصدر الحفظ السحابي المشترك (اختياري للمزامنة الخارجية عند توفر الإنترنت)</label>
+            <input id="cloudEndpointInput" type="url" placeholder="https://example.com/moneyflow-sync" onchange="saveCloudEndpoint(this.value)" />
           </div>
-
           <div class="field">
-            <label for="loginLastName">اللقب (العائلة)</label>
-            <div class="input-box">
-              <input id="loginLastName" type="text" placeholder="أدخل اللقب" required />
-              <span class="input-icon">🪪</span>
-            </div>
+            <label>معرّف مسار تيليجرام لاستقبال صور التحقق (بدون فيديو)</label>
+            <input id="telegramPathInput" type="text" placeholder="@MoneyFlowVerify" onchange="saveTelegramPath(this.value)" />
           </div>
+        </div>
+        <div class="note-box">
+          توزيع الأرباح ثابت: <strong>70% للمستثمر</strong> و<strong>30% للإدارة</strong>. عند اتصال المستثمر بالإنترنت يتم حفظ ومزامنة حالته ورصيده وطلباته؛ وفي حال ضعف الإنترنت أو انقطاعه قد يتأخر التحديث حتى عودة الاتصال.
+        </div>
+      </div>
 
+      <div class="card">
+        <div class="card-title"><span>إضافة مستثمر جديد أو تحديث مستثمر حالي</span></div>
+        <div class="grid-3">
           <div class="field">
-            <label for="loginPin">رمز الدخول / PIN (اختياري)</label>
-            <div class="input-box">
-              <input id="loginPin" type="password" inputmode="numeric" placeholder="••••" />
-              <span class="input-icon">🔒</span>
-            </div>
+            <label>اسم المستثمر</label>
+            <input id="admInvName" type="text" placeholder="مثال: أحمد المنصور" />
           </div>
-
-          <button type="submit" class="btn btn-gold">
-            <span>🔓</span>
-            <span>تسجيل الدخول</span>
-          </button>
-
-          <button type="button" id="joinRequestBtn" class="btn btn-secondary">
-            إنشاء حساب / طلب انضمام جديد
-          </button>
-
-          <div id="loginMsg" class="msg-box hidden"></div>
-        </form>
-      </section>
-
-      <div class="notice-box">
-        <span>ⓘ</span>
-        <span>للانضمام وتوثيق الحساب الجديد، يرجى إرسال فيديو الهوية وإثبات التحويل عبر خدمة العملاء</span>
-      </div>
-
-      <a class="support-link" href="https://t.me/MoneyFlow2o" target="_blank" rel="noopener noreferrer">
-        <span>✈</span>
-        <span>خدمة العملاء (Telegram) @MoneyFlow2o</span>
-      </a>
-    </main>
-
-    <!-- 2. شاشة حساب المستثمر الداخلية -->
-    <section id="dashboardScreen" class="hidden" style="width: 100%;">
-      <div class="topbar">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <div class="user-chip">
-            <span>👤</span>
-            <span id="topUserName">أحمد الخالدي</span>
+          <div class="field">
+            <label>البريد أو المعرّف</label>
+            <input id="admInvContact" type="text" placeholder="investor@example.com" />
           </div>
-          <button type="button" id="notifyBtn" class="icon-btn" title="الإشعارات">🔔</button>
-        </div>
-        <button type="button" id="logoutBtn" class="btn btn-secondary btn-sm">خروج</button>
-      </div>
-
-      <div id="notifyBanner" class="notice-box hidden" style="margin-bottom: 12px;">
-        <span>🔔</span>
-        <span id="notifyText">لا توجد إشعارات جديدة حالياً.</span>
-      </div>
-
-      <div class="wallet-hero">
-        <div class="wallet-top-row">
-          <span id="verifyBadge" class="verify-badge">الحساب: موثق ✓</span>
-          <span style="font-size: 12px; color: var(--muted);">محفظة رقمية</span>
-        </div>
-
-        <div id="welcomeTitle" class="wallet-greeting">أهلاً بك، أحمد الخالدي</div>
-
-        <div class="wallet-stats">
-          <div>
-            <div style="font-size: 12.5px; color: var(--muted);">رأس المال المستثمر</div>
-            <div id="capitalDisplay" class="capital-amount">5,200 USDT</div>
+          <div class="field">
+            <label>رأس المال البدائي المثبّت ($)</label>
+            <input id="admBaseCapital" type="number" min="0" step="0.01" placeholder="1000" />
           </div>
-          <div class="perf-box">
-            <div style="font-size: 12px; color: var(--muted);">نتيجة المحفظة الفعلية</div>
-            <div id="performanceDisplay" class="perf-val">+640 USDT (غير مضمونة)</div>
+          <div class="field">
+            <label>إضافة ربح إجمالي جديد ($ — يُوزّع 70% مستثمر / 30% إدارة)</label>
+            <input id="admAddProfit" type="number" min="0" step="0.01" placeholder="0" />
           </div>
-        </div>
-
-        <div class="wallet-addr-row">
-          <div>
-            <span style="color: var(--muted);">رقم المحفظة: </span>
-            <span id="shortWalletDisplay">0x50e2...62c4</span>
-          </div>
-          <button type="button" id="copyShortWalletBtn" class="mini-copy-btn">نسخ</button>
-        </div>
-
-        <button type="button" id="openProfileTabBtn" class="btn btn-secondary btn-sm" style="width: 100%;">
-          <span>🪪</span>
-          <span>عرض الملف الشخصي والتوثيق</span>
-        </button>
-      </div>
-
-      <div class="tabs-bar">
-        <button type="button" class="tab-btn active" data-tab="offers">العروض والفرص</button>
-        <button type="button" class="tab-btn" data-tab="ops">العمليات</button>
-        <button type="button" class="tab-btn" data-tab="wallet">محفظتي</button>
-      </div>
-
-      <!-- تبويب العروض والفرص -->
-      <div id="tab-offers">
-        <div class="section-title">المسارات الاستثمارية المتاحة</div>
-
-        <div class="offer-card">
-          <div>
-            <div class="offer-title">مسار النمو الذهبي</div>
-            <div class="offer-meta">
-              الحد الأدنى للمشاركة: 200 USDT<br />
-              النتيجة: متغيرة حسب نشاط السوق (بدون ربح محدد أو مضمون)
-            </div>
-          </div>
-          <button type="button" class="btn btn-gold btn-sm select-offer-btn" data-offer="مسار النمو الذهبي">مشاركة</button>
-        </div>
-
-        <div class="offer-card">
-          <div>
-            <div class="offer-title">مسار الاستثمار المتقدم</div>
-            <div class="offer-meta">
-              الحد الأدنى للمشاركة: 1,000 USDT<br />
-              متابعة دورية ونتيجة فعلية غير ثابتة
-            </div>
-          </div>
-          <button type="button" class="btn btn-gold btn-sm select-offer-btn" data-offer="مسار الاستثمار المتقدم">مشاركة</button>
-        </div>
-
-        <div class="offer-card featured">
-          <div>
-            <span class="tag-popular">الأكثر طلباً</span>
-            <div class="offer-title">المسار الخاص المميز</div>
-            <div class="offer-meta">
-              الحد الأدنى للمشاركة: 5,000 USDT<br />
-              مخصص للمحافظ الكبيرة — عائد متغير حسب الأداء الفعلي
-            </div>
-          </div>
-          <button type="button" class="btn btn-gold btn-sm select-offer-btn" data-offer="المسار الخاص المميز">مشاركة</button>
-        </div>
-
-        <div id="offerActionMsg" class="msg-box hidden"></div>
-
-        <div class="deposit-box">
-          <div class="section-title" style="margin-bottom: 6px;">إيداع سريع</div>
-          <div style="font-size: 13px; color: var(--muted);">إيداع عبر BNB Smart Chain (BEP20)</div>
-          <div class="deposit-addr">
-            <span id="fullWalletAddr">0x50e277e53f0a25fc445ac3e5d542011d6ca962c4</span>
-            <button type="button" id="copyFullWalletBtn" class="mini-copy-btn">نسخ</button>
-          </div>
-          <div style="font-size: 12px; color: var(--muted); line-height: 1.55;">
-            الحد الأدنى 200 USDT. بعد التحويل، أرسل الإيصال لخدمة العملاء.
-          </div>
-        </div>
-      </div>
-
-      <!-- تبويب العمليات -->
-      <div id="tab-ops" class="hidden">
-        <div class="card">
-          <div class="section-title">سجل العمليات والحركات</div>
-          <div id="operationsList"></div>
-        </div>
-      </div>
-
-      <!-- تبويب محفظتي / الملف الشخصي -->
-      <div id="tab-wallet" class="hidden">
-        <div class="card">
-          <div class="section-title">الملف الشخصي وتفاصيل المحفظة</div>
-          <div class="item-row">
-            <div><strong>الاسم الكامل:</strong> <span id="profileName">-</span></div>
-            <div><strong>حالة التوثيق:</strong> <span id="profileStatus">-</span></div>
-            <div><strong>رأس المال:</strong> <span id="profileCapital">-</span></div>
-            <div><strong>نتيجة الأداء الحالية:</strong> <span id="profilePerf">-</span></div>
-            <div><strong>المسار المختار:</strong> <span id="profileOffer">-</span></div>
-            <div><strong>عنوان BEP20:</strong> <span id="profileWallet" style="word-break: break-all;">-</span></div>
-          </div>
-          <div class="notice-box" style="margin-top: 12px;">
-            <span>ⓘ</span>
-            <span>تخضع نتائج الاستثمار لتقلبات السوق والأداء الفعلي ولا تتضمن أي فائدة أو ربح مضمون مسبقاً.</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. لوحة الإدارة عبر ?admin=19981998 -->
-    <section id="adminScreen" class="card hidden">
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border-soft);">
-        <div>
-          <h2 style="font-size: 19px; font-weight: 800;">لوحة الإدارة</h2>
-          <p style="font-size: 12.5px; color: var(--muted);">إدارة المستثمرين، رأس المال، والنتائج الفعلية</p>
-        </div>
-        <span class="tag-popular" style="margin: 0;">ADMIN</span>
-      </div>
-
-      <form id="adminSaveInvestorForm">
-        <div class="field">
-          <label for="admName">اسم المستثمر واللقب</label>
-          <div class="input-box">
-            <input id="admName" type="text" placeholder="مثال: أحمد الخالدي" required />
-            <span class="input-icon">👤</span>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="admCapital">رأس المال المستثمر (USDT)</label>
-          <div class="input-box">
-            <input id="admCapital" type="number" step="0.01" placeholder="5200" required />
-            <span class="input-icon">💰</span>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="admPerf">نتيجة المحفظة الفعلية (USDT)</label>
-          <div class="input-box">
-            <input id="admPerf" type="number" step="0.01" placeholder="640" required />
-            <span class="input-icon">📊</span>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="admVerified">حالة الحساب</label>
-          <div class="input-box">
-            <select id="admVerified">
-              <option value="true">الحساب: موثق ✓</option>
-              <option value="false">بانتظار التوثيق</option>
+          <div class="field">
+            <label>حالة التحقق (المرحلة 1 هوية+وجه ، المرحلة 2 إثبات BEP20)</label>
+            <select id="admVerifiedStatus">
+              <option value="unverified">غير موثق</option>
+              <option value="stage1">المرحلة 1 مكتملة (بانتظار إثبات BEP20)</option>
+              <option value="verified">موثق ✓ (معتمد)</option>
             </select>
-            <span class="input-icon">🪪</span>
+          </div>
+          <div class="field" style="justify-content: flex-end;">
+            <button class="primary" onclick="adminSaveInvestor()">حفظ وتثبيت بيانات المستثمر</button>
           </div>
         </div>
-
-        <div class="field">
-          <label for="admWallet">عنوان محفظة BEP20</label>
-          <div class="input-box">
-            <input id="admWallet" type="text" value="0x50e277e53f0a25fc445ac3e5d542011d6ca962c4" required />
-            <span class="input-icon">🔗</span>
-          </div>
-        </div>
-
-        <button type="submit" class="btn btn-gold">حفظ / تحديث بيانات المستثمر</button>
-      </form>
-
-      <div style="margin-top: 14px; display: flex; align-items: center; justify-content: space-between;">
-        <strong style="font-size: 14px; color: var(--gold);">المستثمرون المسجلون</strong>
-        <button type="button" id="exitAdminBtn" class="btn btn-secondary btn-sm">العودة لوضع المستثمر</button>
       </div>
 
-      <div id="adminInvestorsList"></div>
+      <div class="card">
+        <div class="card-title"><span>سجل المستثمرين والأرباح (70% مستثمر / 30% إدارة)</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>المستثمر</th>
+                <th>التحقق</th>
+                <th>رأس المال البدائي</th>
+                <th>أرباح المستثمر (70%)</th>
+                <th>حصة الإدارة (30%)</th>
+                <th>الرصيد الإجمالي</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="adminInvestorsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>إدارة طلبات «تكبير رأس المال» و«سحب الأرباح» (BEP20 / TRC20)</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الرقم المرجعي</th>
+                <th>المستثمر</th>
+                <th>النوع</th>
+                <th>الشبكة</th>
+                <th>المبلغ ($)</th>
+                <th>الحالة</th>
+                <th>تحديث الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="adminRequestsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>الرد على الدعم المباشر للمستثمر</span></div>
+        <div id="adminChatBox" class="chat-box"></div>
+        <div style="display: flex; gap: 8px;">
+          <input id="adminReplyInput" type="text" placeholder="اكتب رد الإدارة للمستثمر..." style="flex: 1;" />
+          <button class="primary" onclick="sendChatMessage('admin')">إرسال الرد</button>
+        </div>
+      </div>
     </section>
 
-    <footer class="footer-note">
-      جميع الحقوق محفوظة © MoneyFlow 2026
-    </footer>
+    <section id="investorPanel">
+      <div id="tab-home" class="investor-tab">
+        <div class="card">
+          <div class="card-title">
+            <span>الصفحة الرئيسية — نظرة عامة</span>
+            <span id="homeVerifyBadge"></span>
+          </div>
+          <p style="color: var(--text-muted); margin-bottom: 14px;">
+            مرحباً بك في <strong>MoneyFlow</strong>. يتم حفظ بياناتك ورصيدك وحالة طلباتك عبر الرابط عند الاتصال بالإنترنت.
+          </p>
+          <div class="grid-3">
+            <div class="stat-box">
+              <div class="stat-label">الرصيد الحالي (رأس المال البدائي + أرباح 70%)</div>
+              <div id="homeTotalBalance" class="stat-value">$0.00</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">رأس المال البدائي المثبّت</div>
+              <div id="homeBaseCapital" class="stat-value">$0.00</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">الأرباح المضافة لك (70%)</div>
+              <div id="homeInvestorProfit" class="stat-value">$0.00</div>
+            </div>
+          </div>
+          <div id="homeDistributionBox" class="note-box">
+            تفاصيل التوزيع: يحصل المستثمر على <strong>70%</strong> من الأرباح المضافة وتخصّص <strong>30%</strong> للإدارة. الأداء الفعلي متغير وغير مضمون مسبقاً.
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-balance" class="investor-tab hidden">
+        <div class="card">
+          <div class="card-title"><span>الرصيد والعمليات (BEP20 / TRC20)</span></div>
+          <div class="grid-3" style="margin-bottom: 14px;">
+            <div class="stat-box">
+              <div class="stat-label">الرصيد الإجمالي</div>
+              <div id="balTotal" class="stat-value">$0.00</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">رأس المال البدائي المثبّت</div>
+              <div id="balBase" class="stat-value">$0.00</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">أرباح المستثمر (70%)</div>
+              <div id="balProfit" class="stat-value">$0.00</div>
+            </div>
+          </div>
+          <div id="balDistributionBox" class="note-box" style="margin-bottom: 16px;">
+            نسبة التوزيع المعتمدة: <strong>70% للمستثمر</strong> و<strong>30% للإدارة</strong>. الأداء الفعلي متغير وغير مضمون مسبقاً.
+          </div>
+
+          <div class="grid-2">
+            <div class="stat-box">
+              <div class="card-title"><span>تكبير رأس المال</span></div>
+              <div class="field">
+                <label>شبكة الإيداع</label>
+                <select id="capNetwork">
+                  <option value="BEP20">BEP20</option>
+                  <option value="TRC20">TRC20</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>مبلغ تكبير رأس المال ($)</label>
+                <input id="capAmount" type="number" min="1" step="0.01" placeholder="مثال: 250" />
+              </div>
+              <button class="primary" style="width: 100%;" onclick="submitRequest('تكبير رأس المال')">إرسال طلب تكبير رأس المال</button>
+            </div>
+
+            <div class="stat-box">
+              <div class="card-title"><span>سحب الأرباح</span></div>
+              <div class="field">
+                <label>شبكة السحب</label>
+                <select id="wdNetwork">
+                  <option value="BEP20">BEP20</option>
+                  <option value="TRC20">TRC20</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>مبلغ سحب الأرباح ($)</label>
+                <input id="wdAmount" type="number" min="1" step="0.01" placeholder="مثال: 100" />
+              </div>
+              <button class="primary" style="width: 100%;" onclick="submitRequest('سحب الأرباح')">إرسال طلب سحب الأرباح</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>طلباتك المسجلة (برقم مرجعي لمنع التكرار)</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>الرقم المرجعي</th>
+                  <th>النوع</th>
+                  <th>الشبكة</th>
+                  <th>المبلغ ($)</th>
+                  <th>الحالة</th>
+                </tr>
+              </thead>
+              <tbody id="investorRequestsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-profile" class="investor-tab hidden">
+        <div class="card">
+          <div class="card-title">
+            <span>الملف الشخصي والتحقق</span>
+          </div>
+          <div style="margin-bottom: 14px; font-size: 1.05rem;">
+            <strong id="profileName"></strong>
+            <span id="profileVerifiedSlot"></span>
+          </div>
+          <p id="profileContact" style="color: var(--text-muted); margin-bottom: 16px;"></p>
+
+          <div class="grid-2">
+            <div class="stat-box">
+              <div class="card-title"><span>المرحلة 1: صورة الهوية مع الوجه</span></div>
+              <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">
+                التحقق بالصور فقط (بدون فيديو) عبر تيليجرام.
+              </p>
+              <div class="field">
+                <label>إرفاق صورة الهوية مع الوجه</label>
+                <input id="stage1File" type="file" accept="image/*" onchange="handleStageUpload(1, this)" />
+              </div>
+              <div id="stage1Preview" style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 10px;">لم يتم إرفاق صورة بعد.</div>
+              <button onclick="openTelegramVerification(1)">إرسال المرحلة 1 عبر تيليجرام</button>
+            </div>
+
+            <div class="stat-box">
+              <div class="card-title"><span>المرحلة 2: صورة إثبات الإيداع عبر BEP20</span></div>
+              <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">
+                إرفاق صورة إثبات الإيداع عبر شبكة BEP20 (بدون فيديو) عبر تيليجرام.
+              </p>
+              <div class="field">
+                <label>إرفاق صورة إثبات الإيداع (BEP20)</label>
+                <input id="stage2File" type="file" accept="image/*" onchange="handleStageUpload(2, this)" />
+              </div>
+              <div id="stage2Preview" style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 10px;">لم يتم إرفاق صورة بعد.</div>
+              <button onclick="openTelegramVerification(2)">إرسال المرحلة 2 عبر تيليجرام</button>
+            </div>
+          </div>
+
+          <div id="telegramRedirectBanner" class="note-box hidden"></div>
+        </div>
+      </div>
+
+      <div id="tab-support" class="investor-tab hidden">
+        <div class="card">
+          <div class="card-title">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span class="support-circle" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 3C6.48 3 2 6.92 2 11.75C2 14.35 3.31 16.68 5.4 18.28L4.3 21.5L7.85 19.86C9.13 20.27 10.53 20.5 12 20.5C17.52 20.5 22 16.58 22 11.75C22 6.92 17.52 3 12 3Z" fill="#ffffff"/>
+                  <circle cx="8.5" cy="11.75" r="1.35" fill="#125c38"/>
+                  <circle cx="12" cy="11.75" r="1.35" fill="#125c38"/>
+                  <circle cx="15.5" cy="11.75" r="1.35" fill="#125c38"/>
+                </svg>
+              </span>
+              <span>الدعم — دردشة حية</span>
+            </div>
+          </div>
+
+          <div id="investorChatBox" class="chat-box"></div>
+          <div style="display: flex; gap: 8px;">
+            <input id="investorChatInput" type="text" placeholder="اكتب رسالتك للدعم..." style="flex: 1;" />
+            <button class="primary" onclick="sendChatMessage('investor')">إرسال</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
-  <!-- شريط التنقل السفلي -->
-  <nav id="bottomNav" class="bottom-nav hidden">
-    <button type="button" class="nav-item active" data-nav="offers">
-      <span>🏠</span>
-      <span>الرئيسية</span>
+  <nav id="investorBottomNav" class="bottom-nav">
+    <button class="nav-btn active" data-tab="home" onclick="switchInvestorTab('home')">
+      <span>الصفحة الرئيسية</span>
     </button>
-    <button type="button" class="nav-item" data-nav="wallet">
-      <span>👤</span>
+    <button class="nav-btn" data-tab="balance" onclick="switchInvestorTab('balance')">
+      <span>الرصيد</span>
+    </button>
+    <button class="nav-btn" data-tab="profile" onclick="switchInvestorTab('profile')">
       <span>الملف الشخصي</span>
     </button>
-    <button type="button" class="nav-item" data-nav="ops">
-      <span>📊</span>
-      <span>العمليات</span>
-    </button>
-    <a class="nav-item" href="https://t.me/MoneyFlow2o" target="_blank" rel="noopener noreferrer">
-      <span>🎧</span>
+    <button class="nav-btn" data-tab="support" onclick="switchInvestorTab('support')">
       <span>الدعم</span>
-    </a>
+    </button>
   </nav>
 
   <script>
-    (function () {
-      const ADMIN_CODE = "19981998";
-      const DB_KEY = "moneyflow_db_v2";
-      const SESSION_KEY = "moneyflow_active_user_v2";
-      const DEFAULT_WALLET = "0x50e277e53f0a25fc445ac3e5d542011d6ca962c4";
+    const STORAGE_KEY = 'moneyflow_unified_state_v1';
 
-      const params = new URLSearchParams(window.location.search);
-      const isAdminRoute = params.get("admin") === ADMIN_CODE;
-
-      const loginScreen = document.getElementById("loginScreen");
-      const dashboardScreen = document.getElementById("dashboardScreen");
-      const adminScreen = document.getElementById("adminScreen");
-      const bottomNav = document.getElementById("bottomNav");
-
-      function getDefaultInvestors() {
-        return [
-          {
-            name: "أحمد الخالدي",
-            capital: 5200,
-            performance: 640,
-            verified: true,
-            wallet: DEFAULT_WALLET,
-            offer: "مسار النمو الذهبي",
-            ops: [
-              { title: "تفعيل المحفظة وتوثيق الحساب", amount: "5,200 USDT", status: "مكتمل" },
-              { title: "نتيجة متابعة دورية للمحفظة", amount: "+640 USDT (متغير)", status: "مسجل" }
-            ]
-          }
-        ];
-      }
-
-      function loadInvestors() {
-        try {
-          const raw = localStorage.getItem(DB_KEY);
-          if (!raw) {
-            const initial = getDefaultInvestors();
-            localStorage.setItem(DB_KEY, JSON.stringify(initial));
-            return initial;
-          }
-          return JSON.parse(raw);
-        } catch {
-          return getDefaultInvestors();
+    const DEFAULT_STATE = {
+      cloudEndpoint: '',
+      telegramHandle: 'MoneyFlowVerify',
+      showDistributionDetails: true,
+      previewAsOther: false,
+      activeInvestorId: 'inv-1',
+      investors: [
+        {
+          id: 'inv-1',
+          name: 'مصطفى المواس',
+          contact: 'investor1@moneyflow.local',
+          baseCapital: 1000,
+          investorProfit: 210,
+          adminProfit: 90,
+          verifiedStatus: 'verified',
+          stage1ImageName: 'id-face-stage1.jpg',
+          stage2ImageName: 'bep20-proof-stage2.jpg'
+        },
+        {
+          id: 'inv-2',
+          name: 'سارة الخالد',
+          contact: 'investor2@moneyflow.local',
+          baseCapital: 500,
+          investorProfit: 0,
+          adminProfit: 0,
+          verifiedStatus: 'unverified',
+          stage1ImageName: '',
+          stage2ImageName: ''
         }
-      }
+      ],
+      requests: [
+        {
+          id: 'MF-1001',
+          investorId: 'inv-1',
+          type: 'تكبير رأس المال',
+          network: 'BEP20',
+          amount: 200,
+          status: 'معتمد'
+        }
+      ],
+      messages: [
+        {
+          id: 'msg-1',
+          investorId: 'inv-1',
+          sender: 'admin',
+          text: 'أهلاً بك في الدعم المباشر لمنصة MoneyFlow. الأداء الفعلي متغير وغير مضمون مسبقاً.',
+          time: 'اليوم'
+        }
+      ]
+    };
 
-      function saveInvestors(list) {
-        localStorage.setItem(DB_KEY, JSON.stringify(list));
-      }
+    function cloneDefaultState() {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
 
-      function formatShortWallet(addr) {
-        const clean = (addr || DEFAULT_WALLET).trim();
-        if (clean.length <= 12) return clean;
-        return clean.slice(0, 6) + "..." + clean.slice(-4);
-      }
+    let state = loadState();
+    let currentRoleView = 'investor';
+    let currentInvestorTab = 'home';
 
-      function formatSignedAmount(val) {
-        const num = Number(val || 0);
-        const sign = num >= 0 ? "+" : "-";
-        return `${sign}${Math.abs(num).toLocaleString("en-US")} USDT (غير مضمونة)`;
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return cloneDefaultState();
+        const parsed = JSON.parse(raw);
+        return { ...cloneDefaultState(), ...parsed };
+      } catch (e) {
+        return cloneDefaultState();
       }
+    }
 
-      function showLoginMsg(text, type) {
-        const box = document.getElementById("loginMsg");
-        box.textContent = text;
-        box.className = "msg-box " + (type === "success" ? "msg-success" : "msg-error");
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        updateSyncIndicator('تم الحفظ محلياً وجاهز للمزامنة');
+        if (navigator.onLine && state.cloudEndpoint) {
+          pushCloudSnapshot();
+        }
+      } catch (e) {
+        updateSyncIndicator('تعذر الحفظ المحلي');
       }
+    }
 
-      function setActiveTab(tabName) {
-        document.querySelectorAll(".tab-btn").forEach((btn) => {
-          btn.classList.toggle("active", btn.dataset.tab === tabName);
+    async function pushCloudSnapshot() {
+      if (!navigator.onLine || !state.cloudEndpoint) return;
+      updateSyncIndicator('جاري المزامنة عبر الإنترنت...');
+      try {
+        await fetch(state.cloudEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state)
         });
-        document.getElementById("tab-offers").classList.toggle("hidden", tabName !== "offers");
-        document.getElementById("tab-ops").classList.toggle("hidden", tabName !== "ops");
-        document.getElementById("tab-wallet").classList.toggle("hidden", tabName !== "wallet");
-
-        document.querySelectorAll(".nav-item[data-nav]").forEach((nav) => {
-          nav.classList.toggle("active", nav.dataset.nav === tabName);
-        });
+        updateSyncIndicator('متزامن مع المصدر السحابي');
+      } catch (err) {
+        updateSyncIndicator('الاتصال ضعيف أو تعذرت المزامنة الفورية');
       }
+    }
 
-      function renderDashboard(investor) {
-        const walletAddr = investor.wallet || DEFAULT_WALLET;
-        const capNum = Number(investor.capital || 0);
-
-        document.getElementById("topUserName").textContent = investor.name;
-        document.getElementById("welcomeTitle").textContent = `أهلاً بك، ${investor.name}`;
-        document.getElementById("capitalDisplay").textContent = `${capNum.toLocaleString("en-US")} USDT`;
-        document.getElementById("performanceDisplay").textContent = formatSignedAmount(investor.performance);
-        document.getElementById("shortWalletDisplay").textContent = formatShortWallet(walletAddr);
-        document.getElementById("fullWalletAddr").textContent = walletAddr;
-
-        const badge = document.getElementById("verifyBadge");
-        if (investor.verified) {
-          badge.textContent = "الحساب: موثق ✓";
-          badge.className = "verify-badge";
-        } else {
-          badge.textContent = "بانتظار التوثيق";
-          badge.className = "verify-badge unverified";
-        }
-
-        document.getElementById("profileName").textContent = investor.name;
-        document.getElementById("profileStatus").textContent = investor.verified ? "موثق ✓" : "بانتظار التوثيق";
-        document.getElementById("profileCapital").textContent = `${capNum.toLocaleString("en-US")} USDT`;
-        document.getElementById("profilePerf").textContent = formatSignedAmount(investor.performance);
-        document.getElementById("profileOffer").textContent = investor.offer || "لم يتم التحديد بعد";
-        document.getElementById("profileWallet").textContent = walletAddr;
-
-        const opsList = document.getElementById("operationsList");
-        const ops = investor.ops && investor.ops.length ? investor.ops : [];
-        if (!ops.length) {
-          opsList.innerHTML = '<div class="item-row" style="color: var(--muted);">لا توجد عمليات مسجلة بعد.</div>';
-        } else {
-          opsList.innerHTML = ops
-            .map(
-              (op) => `
-              <div class="item-row">
-                <div><strong>${op.title}</strong></div>
-                <div>القيمة / النتيجة: ${op.amount}</div>
-                <div style="color: var(--muted);">الحالة: ${op.status}</div>
-              </div>`
-            )
-            .join("");
-        }
-
-        loginScreen.classList.add("hidden");
-        adminScreen.classList.add("hidden");
-        dashboardScreen.classList.remove("hidden");
-        bottomNav.classList.remove("hidden");
+    function manualSync() {
+      updateNetworkStatus();
+      if (!navigator.onLine) {
+        showToast('لا يوجد اتصال بالإنترنت حالياً؛ قد يتأخر التحديث حتى يعود الاتصال.');
+        return;
       }
+      saveState();
+      renderAll();
+      showToast('تم تحديث ومزامنة البيانات.');
+    }
 
-      function renderAdminInvestors() {
-        const list = loadInvestors();
-        const container = document.getElementById("adminInvestorsList");
-        if (!list.length) {
-          container.innerHTML = '<div class="item-row" style="color: var(--muted);">لا يوجد مستثمرون مسجلون.</div>';
-          return;
-        }
-        container.innerHTML = list
-          .map(
-            (inv, idx) => `
-            <div class="item-row">
-              <div><strong>الاسم:</strong> ${inv.name}</div>
-              <div><strong>رأس المال:</strong> ${Number(inv.capital || 0).toLocaleString("en-US")} USDT</div>
-              <div><strong>النتيجة الفعلية:</strong> ${formatSignedAmount(inv.performance)}</div>
-              <div><strong>الحالة:</strong> ${inv.verified ? "موثق ✓" : "بانتظار التوثيق"}</div>
-              <div style="margin-top: 8px; display: flex; gap: 8px;">
-                <button type="button" class="btn btn-secondary btn-sm" onclick="editInvestor(${idx})">تعديل</button>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="deleteInvestor(${idx})">حذف</button>
-              </div>
-            </div>`
-          )
-          .join("");
-      }
+    function updateSyncIndicator(label) {
+      const el = document.getElementById('syncState');
+      if (el) el.textContent = '• ' + label;
+    }
 
-      window.editInvestor = function (idx) {
-        const inv = loadInvestors()[idx];
-        if (!inv) return;
-        document.getElementById("admName").value = inv.name;
-        document.getElementById("admCapital").value = inv.capital;
-        document.getElementById("admPerf").value = inv.performance;
-        document.getElementById("admVerified").value = String(Boolean(inv.verified));
-        document.getElementById("admWallet").value = inv.wallet || DEFAULT_WALLET;
-      };
-
-      window.deleteInvestor = function (idx) {
-        const list = loadInvestors();
-        list.splice(idx, 1);
-        saveInvestors(list);
-        renderAdminInvestors();
-      };
-
-      function copyText(text, successLabel) {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).catch(() => {});
-        }
-        const msg = document.getElementById("offerActionMsg");
-        msg.textContent = successLabel;
-        msg.className = "msg-box msg-success";
-      }
-
-      document.getElementById("loginForm").addEventListener("submit", function (e) {
-        e.preventDefault();
-        const first = document.getElementById("loginFirstName").value.trim();
-        const last = document.getElementById("loginLastName").value.trim();
-        const fullName = `${first} ${last}`.trim();
-
-        const list = loadInvestors();
-        const found = list.find((item) => item.name.toLowerCase() === fullName.toLowerCase());
-        if (found) {
-          localStorage.setItem(SESSION_KEY, found.name);
-          renderDashboard(found);
-          setActiveTab("offers");
-        } else {
-          showLoginMsg("الحساب غير مسجل بعد. يمكنك الضغط على «إنشاء حساب / طلب انضمام جديد».", "error");
-        }
-      });
-
-      document.getElementById("joinRequestBtn").addEventListener("click", function () {
-        const first = document.getElementById("loginFirstName").value.trim();
-        const last = document.getElementById("loginLastName").value.trim();
-        if (!first || !last) {
-          showLoginMsg("يرجى إدخال الاسم الأول واللقب أولاً لتسجيل طلب الانضمام.", "error");
-          return;
-        }
-        const fullName = `${first} ${last}`.trim();
-        const list = loadInvestors();
-        let existing = list.find((item) => item.name.toLowerCase() === fullName.toLowerCase());
-        if (!existing) {
-          existing = {
-            name: fullName,
-            capital: 0,
-            performance: 0,
-            verified: false,
-            wallet: DEFAULT_WALLET,
-            offer: "بانتظار الاختيار",
-            ops: [{ title: "طلب انضمام جديد", amount: "0 USDT", status: "قيد المراجعة" }]
-          };
-          list.push(existing);
-          saveInvestors(list);
-        }
-        showLoginMsg("تم تسجيل طلب الانضمام بنجاح. أرسل فيديو الهوية وإثبات التحويل عبر @MoneyFlow2o للتفعيل.", "success");
-      });
-
-      document.getElementById("logoutBtn").addEventListener("click", function () {
-        localStorage.removeItem(SESSION_KEY);
-        dashboardScreen.classList.add("hidden");
-        bottomNav.classList.add("hidden");
-        loginScreen.classList.remove("hidden");
-      });
-
-      document.getElementById("notifyBtn").addEventListener("click", function () {
-        const banner = document.getElementById("notifyBanner");
-        const activeName = localStorage.getItem(SESSION_KEY) || "أحمد الخالدي";
-        document.getElementById("notifyText").textContent = `مرحباً ${activeName}، يتم عرض بيانات محفظتك ونتائجها الفعلية المحدثة.`;
-        banner.classList.toggle("hidden");
-      });
-
-      document.getElementById("openProfileTabBtn").addEventListener("click", function () {
-        setActiveTab("wallet");
-      });
-
-      document.querySelectorAll(".tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => setActiveTab(btn.dataset.tab));
-      });
-
-      document.querySelectorAll(".nav-item[data-nav]").forEach((nav) => {
-        nav.addEventListener("click", () => setActiveTab(nav.dataset.nav));
-      });
-
-      document.querySelectorAll(".select-offer-btn").forEach((btn) => {
-        btn.addEventListener("click", function () {
-          const activeName = localStorage.getItem(SESSION_KEY);
-          const list = loadInvestors();
-          const user = list.find((u) => u.name === activeName);
-          if (user) {
-            user.offer = btn.dataset.offer;
-            user.ops = user.ops || [];
-            user.ops.unshift({
-              title: `اختيار ${btn.dataset.offer}`,
-              amount: `${Number(user.capital || 0).toLocaleString("en-US")} USDT`,
-              status: "نتيجة متغيرة حسب الأداء الفعلي"
-            });
-            saveInvestors(list);
-            renderDashboard(user);
-          }
-          const msg = document.getElementById("offerActionMsg");
-          msg.textContent = `تم تسجيل رغبتك في (${btn.dataset.offer}). العائد يعتمد على الأداء الفعلي دون أي ربح ثابت أو مضمون.`;
-          msg.className = "msg-box msg-success";
-        });
-      });
-
-      document.getElementById("copyShortWalletBtn").addEventListener("click", function () {
-        copyText(document.getElementById("fullWalletAddr").textContent.trim(), "تم نسخ عنوان المحفظة.");
-      });
-
-      document.getElementById("copyFullWalletBtn").addEventListener("click", function () {
-        copyText(document.getElementById("fullWalletAddr").textContent.trim(), "تم نسخ عنوان الإيداع BEP20.");
-      });
-
-      document.getElementById("adminSaveInvestorForm").addEventListener("submit", function (e) {
-        e.preventDefault();
-        const name = document.getElementById("admName").value.trim();
-        const capital = parseFloat(document.getElementById("admCapital").value || "0");
-        const performance = parseFloat(document.getElementById("admPerf").value || "0");
-        const verified = document.getElementById("admVerified").value === "true";
-        const wallet = document.getElementById("admWallet").value.trim() || DEFAULT_WALLET;
-
-        if (!name) return;
-
-        const list = loadInvestors();
-        const existingIndex = list.findIndex((item) => item.name.toLowerCase() === name.toLowerCase());
-        if (existingIndex >= 0) {
-          list[existingIndex].capital = capital;
-          list[existingIndex].performance = performance;
-          list[existingIndex].verified = verified;
-          list[existingIndex].wallet = wallet;
-        } else {
-          list.push({
-            name,
-            capital,
-            performance,
-            verified,
-            wallet,
-            offer: "مسار النمو الذهبي",
-            ops: [{ title: "إضافة حساب عبر الإدارة", amount: `${capital.toLocaleString("en-US")} USDT`, status: "مفعل" }]
-          });
-        }
-
-        saveInvestors(list);
-        renderAdminInvestors();
-        e.target.reset();
-        document.getElementById("admWallet").value = DEFAULT_WALLET;
-      });
-
-      document.getElementById("exitAdminBtn").addEventListener("click", function () {
-        window.location.href = window.location.origin + window.location.pathname;
-      });
-
-      if (isAdminRoute) {
-        loginScreen.classList.add("hidden");
-        dashboardScreen.classList.add("hidden");
-        bottomNav.classList.add("hidden");
-        adminScreen.classList.remove("hidden");
-        renderAdminInvestors();
+    function updateNetworkStatus() {
+      const online = navigator.onLine;
+      const dot = document.getElementById('netDot');
+      const text = document.getElementById('netText');
+      if (online) {
+        dot.classList.remove('offline');
+        text.textContent = 'متصل بالإنترنت — الحفظ عبر الرابط نشط';
       } else {
-        const savedUser = localStorage.getItem(SESSION_KEY);
-        const found = loadInvestors().find((u) => u.name === savedUser);
-        if (found) {
-          renderDashboard(found);
+        dot.classList.add('offline');
+        text.textContent = 'الاتصال ضعيف أو مقطوع — قد يتأخر ظهور التحديثات';
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.style.display = 'block';
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        toast.style.display = 'none';
+      }, 3200);
+    }
+
+    function getActiveInvestor() {
+      return state.investors.find(i => i.id === state.activeInvestorId) || state.investors[0];
+    }
+
+    function switchActiveInvestor(id) {
+      state.activeInvestorId = id;
+      saveState();
+      fillAdminFormFromActive();
+      renderAll();
+    }
+
+    function setMode(mode) {
+      currentRoleView = mode;
+      if (mode === 'admin') {
+        state.previewAsOther = false;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function togglePreviewAsOther() {
+      state.previewAsOther = !state.previewAsOther;
+      if (state.previewAsOther) {
+        currentRoleView = 'investor';
+      }
+      saveState();
+      renderAll();
+      showToast(state.previewAsOther ? 'تم تفعيل: عرض كما يراه الآخرون' : 'تم إيقاف: عرض كما يراه الآخرون');
+    }
+
+    function toggleDistributionVisibility() {
+      state.showDistributionDetails = !state.showDistributionDetails;
+      saveState();
+      renderAll();
+      showToast(state.showDistributionDetails ? 'تم إظهار تفاصيل التوزيع (70% / 30%)' : 'تم إخفاء تفاصيل التوزيع');
+    }
+
+    function saveCloudEndpoint(val) {
+      state.cloudEndpoint = val.trim();
+      saveState();
+    }
+
+    function saveTelegramPath(val) {
+      state.telegramHandle = val.trim().replace(/^@+/, '') || 'MoneyFlowVerify';
+      saveState();
+    }
+
+    function fillAdminFormFromActive() {
+      const inv = getActiveInvestor();
+      if (!inv) return;
+      document.getElementById('admInvName').value = inv.name;
+      document.getElementById('admInvContact').value = inv.contact;
+      document.getElementById('admBaseCapital').value = inv.baseCapital;
+      document.getElementById('admAddProfit').value = 0;
+      document.getElementById('admVerifiedStatus').value = inv.verifiedStatus;
+    }
+
+    function adminSaveInvestor() {
+      const name = document.getElementById('admInvName').value.trim();
+      const contact = document.getElementById('admInvContact').value.trim();
+      const baseCapital = parseFloat(document.getElementById('admBaseCapital').value) || 0;
+      const addedGrossProfit = parseFloat(document.getElementById('admAddProfit').value) || 0;
+      const verifiedStatus = document.getElementById('admVerifiedStatus').value;
+
+      if (!name) {
+        showToast('يرجى إدخال اسم المستثمر.');
+        return;
+      }
+
+      let inv = state.investors.find(i => i.name === name);
+      if (!inv) {
+        inv = {
+          id: 'inv-' + Date.now(),
+          name,
+          contact: contact || (name.replace(/\s+/g, '.') + '@moneyflow.local'),
+          baseCapital: 0,
+          investorProfit: 0,
+          adminProfit: 0,
+          verifiedStatus: 'unverified',
+          stage1ImageName: '',
+          stage2ImageName: ''
+        };
+        state.investors.push(inv);
+      }
+
+      inv.name = name;
+      if (contact) inv.contact = contact;
+      inv.baseCapital = Math.max(0, Number(baseCapital.toFixed(2)));
+      inv.verifiedStatus = verifiedStatus;
+
+      if (addedGrossProfit > 0) {
+        const shareInvestor = addedGrossProfit * 0.7;
+        const shareAdmin = addedGrossProfit * 0.3;
+        inv.investorProfit = Number((inv.investorProfit + shareInvestor).toFixed(2));
+        inv.adminProfit = Number((inv.adminProfit + shareAdmin).toFixed(2));
+      }
+
+      state.activeInvestorId = inv.id;
+      document.getElementById('admAddProfit').value = 0;
+      saveState();
+      renderAll();
+      showToast('تم حفظ وتثبيت بيانات المستثمر.');
+    }
+
+    function quickVerifyInvestor(id) {
+      const inv = state.investors.find(i => i.id === id);
+      if (!inv) return;
+      inv.verifiedStatus = 'verified';
+      saveState();
+      renderAll();
+      showToast('تم اعتماد المستثمر وإظهار شارة موثق ✓');
+    }
+
+    function selectInvestorForAdmin(id) {
+      state.activeInvestorId = id;
+      fillAdminFormFromActive();
+      renderAll();
+    }
+
+    function submitRequest(type) {
+      const inv = getActiveInvestor();
+      const isCapital = type === 'تكبير رأس المال';
+      const network = document.getElementById(isCapital ? 'capNetwork' : 'wdNetwork').value;
+      const amount = parseFloat(document.getElementById(isCapital ? 'capAmount' : 'wdAmount').value);
+
+      if (!amount || amount <= 0) {
+        showToast('يرجى إدخال مبلغ صحيح أكبر من صفر.');
+        return;
+      }
+
+      const duplicate = state.requests.find(r =>
+        r.investorId === inv.id &&
+        r.type === type &&
+        r.network === network &&
+        Number(r.amount) === Number(amount) &&
+        (r.status === 'قيد المراجعة' || r.status === 'بانتظار الإثبات')
+      );
+
+      if (duplicate) {
+        showToast('يوجد طلب مماثل مفتوح بالفعل برقم ' + duplicate.id + ' لمنع التكرار.');
+        return;
+      }
+
+      if (!isCapital && amount > inv.investorProfit) {
+        showToast('مبلغ سحب الأرباح يتجاوز أرباح المستثمر المتاحة (70%).');
+        return;
+      }
+
+      const newReq = {
+        id: 'MF-' + Math.floor(1000 + Math.random() * 9000),
+        investorId: inv.id,
+        type,
+        network,
+        amount: Number(amount.toFixed(2)),
+        status: isCapital ? 'بانتظار الإثبات' : 'قيد المراجعة'
+      };
+
+      state.requests.unshift(newReq);
+      document.getElementById(isCapital ? 'capAmount' : 'wdAmount').value = '';
+      saveState();
+      renderAll();
+      showToast('تم تسجيل الطلب برقم مرجعي ' + newReq.id);
+    }
+
+    function updateRequestStatus(reqId, newStatus) {
+      const req = state.requests.find(r => r.id === reqId);
+      if (!req) return;
+      const inv = state.investors.find(i => i.id === req.investorId);
+      if (!inv) return;
+
+      const prevStatus = req.status;
+      if (prevStatus === newStatus) return;
+
+      if (newStatus === 'معتمد' && prevStatus !== 'معتمد') {
+        if (req.type === 'تكبير رأس المال') {
+          inv.baseCapital = Number((inv.baseCapital + req.amount).toFixed(2));
+        } else if (req.type === 'سحب الأرباح') {
+          inv.investorProfit = Math.max(0, Number((inv.investorProfit - req.amount).toFixed(2)));
         }
       }
-    })();
+
+      req.status = newStatus;
+      saveState();
+      renderAll();
+      showToast('تم تحديث حالة الطلب ' + req.id + ' إلى: ' + newStatus);
+    }
+
+    function handleStageUpload(stage, inputEl) {
+      const inv = getActiveInvestor();
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+
+      if (stage === 1) {
+        inv.stage1ImageName = file.name;
+        if (inv.verifiedStatus === 'unverified') inv.verifiedStatus = 'stage1';
+      } else if (stage === 2) {
+        inv.stage2ImageName = file.name;
+      }
+
+      saveState();
+      renderAll();
+      showToast('تم إرفاق صورة المرحلة ' + stage + ' (' + file.name + ').');
+    }
+
+    function openTelegramVerification(stage) {
+      const inv = getActiveInvestor();
+      const handle = state.telegramHandle || 'MoneyFlowVerify';
+      const stageDesc = stage === 1
+        ? 'المرحلة 1: صورة الهوية مع الوجه (بدون فيديو)'
+        : 'المرحلة 2: صورة إثبات الإيداع عبر BEP20 (بدون فيديو)';
+
+      const banner = document.getElementById('telegramRedirectBanner');
+      banner.classList.remove('hidden');
+      banner.innerHTML =
+        `مسار التحقق عبر تيليجرام (@${escapeHtml(handle)}): جهّز إرسال <strong>${stageDesc}</strong> للمستثمر <strong>${escapeHtml(inv.name)}</strong>. ` +
+        `<a href="https://t.me/${encodeURIComponent(handle)}" target="_blank" rel="noopener noreferrer" style="color: #6df0af; font-weight: 700;">فتح تيليجرام الآن</a>`;
+    }
+
+    function switchInvestorTab(tabName) {
+      currentInvestorTab = tabName;
+      document.querySelectorAll('.investor-tab').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById('tab-' + tabName);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+    }
+
+    function sendChatMessage(sender) {
+      const inv = getActiveInvestor();
+      const inputId = sender === 'admin' ? 'adminReplyInput' : 'investorChatInput';
+      const inputEl = document.getElementById(inputId);
+      const text = inputEl.value.trim();
+      if (!text) return;
+
+      state.messages.push({
+        id: 'm-' + Date.now(),
+        investorId: inv.id,
+        sender,
+        text,
+        time: new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' })
+      });
+
+      inputEl.value = '';
+      saveState();
+      renderChats();
+    }
+
+    function statusClass(status) {
+      if (status === 'معتمد') return 'st-approved';
+      if (status === 'مرفوض') return 'st-rejected';
+      if (status === 'بانتظار الإثبات') return 'st-proof';
+      return 'st-review';
+    }
+
+    function formatMoney(val) {
+      return '$' + Number(val || 0).toFixed(2);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function renderAll() {
+      updateNetworkStatus();
+      const inv = getActiveInvestor();
+
+      const sel = document.getElementById('activeInvestorSelect');
+      sel.innerHTML = state.investors.map(i =>
+        `<option value="${i.id}" ${i.id === inv.id ? 'selected' : ''}>${escapeHtml(i.name)}</option>`
+      ).join('');
+
+      document.getElementById('cloudEndpointInput').value = state.cloudEndpoint || '';
+      document.getElementById('telegramPathInput').value = state.telegramHandle || 'MoneyFlowVerify';
+
+      const isAdminView = currentRoleView === 'admin' && !state.previewAsOther;
+      document.getElementById('adminPanel').classList.toggle('hidden', !isAdminView);
+      document.getElementById('investorPanel').classList.toggle('hidden', isAdminView);
+      document.getElementById('investorBottomNav').classList.toggle('hidden', isAdminView);
+
+      document.getElementById('btnAdminMode').classList.toggle('active', currentRoleView === 'admin' && !state.previewAsOther);
+      document.getElementById('btnInvestorMode').classList.toggle('active', currentRoleView === 'investor' && !state.previewAsOther);
+      document.getElementById('btnPreviewMode').classList.toggle('active', Boolean(state.previewAsOther));
+
+      document.getElementById('roleSubtitle').textContent = state.previewAsOther
+        ? 'وضع المعاينة: عرض كما يراه الآخرون (واجهة المستثمر)'
+        : (isAdminView ? 'لوحة الإدارة — إدارة الرصيد، الأرباح، التحقق، والطلبات' : 'واجهة المستثمر — الأقسام الأربعة');
+
+      const totalBalance = Number((inv.baseCapital + inv.investorProfit).toFixed(2));
+      const badgeHtml = inv.verifiedStatus === 'verified'
+        ? `<span class="verified-badge">موثق ✓</span>`
+        : `<span class="unverified-tag">غير موثق</span>`;
+
+      document.getElementById('homeVerifyBadge').innerHTML = badgeHtml;
+      document.getElementById('homeTotalBalance').textContent = formatMoney(totalBalance);
+      document.getElementById('homeBaseCapital').textContent = formatMoney(inv.baseCapital);
+      document.getElementById('homeInvestorProfit').textContent = formatMoney(inv.investorProfit);
+
+      document.getElementById('balTotal').textContent = formatMoney(totalBalance);
+      document.getElementById('balBase').textContent = formatMoney(inv.baseCapital);
+      document.getElementById('balProfit').textContent = formatMoney(inv.investorProfit);
+
+      const showDist = Boolean(state.showDistributionDetails);
+      document.getElementById('homeDistributionBox').classList.toggle('hidden', !showDist);
+      document.getElementById('balDistributionBox').classList.toggle('hidden', !showDist);
+
+      document.getElementById('profileName').textContent = inv.name;
+      document.getElementById('profileVerifiedSlot').innerHTML = badgeHtml;
+      document.getElementById('profileContact').textContent = inv.contact;
+      document.getElementById('stage1Preview').textContent = inv.stage1ImageName
+        ? 'الصورة المرفقة للمرحلة 1: ' + inv.stage1ImageName
+        : 'لم يتم إرفاق صورة بعد.';
+      document.getElementById('stage2Preview').textContent = inv.stage2ImageName
+        ? 'الصورة المرفقة للمرحلة 2: ' + inv.stage2ImageName
+        : 'لم يتم إرفاق صورة بعد.';
+
+      const myReqs = state.requests.filter(r => r.investorId === inv.id);
+      document.getElementById('investorRequestsBody').innerHTML = myReqs.length
+        ? myReqs.map(r => `
+          <tr>
+            <td><strong>${escapeHtml(r.id)}</strong></td>
+            <td>${escapeHtml(r.type)}</td>
+            <td>${escapeHtml(r.network)}</td>
+            <td>${formatMoney(r.amount)}</td>
+            <td><span class="status-pill ${statusClass(r.status)}">${escapeHtml(r.status)}</span></td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="5" style="color: var(--text-muted);">لا توجد طلبات مسجلة حالياً.</td></tr>`;
+
+      document.getElementById('adminInvestorsBody').innerHTML = state.investors.map(i => {
+        const tot = Number((i.baseCapital + i.investorProfit).toFixed(2));
+        return `
+          <tr>
+            <td><strong>${escapeHtml(i.name)}</strong></td>
+            <td>${i.verifiedStatus === 'verified' ? '<span class="verified-badge">موثق ✓</span>' : '<span class="unverified-tag">بانتظار الاعتماد</span>'}</td>
+            <td>${formatMoney(i.baseCapital)}</td>
+            <td>${formatMoney(i.investorProfit)}</td>
+            <td>${formatMoney(i.adminProfit)}</td>
+            <td><strong>${formatMoney(tot)}</strong></td>
+            <td style="display: flex; gap: 6px;">
+              <button onclick="selectInvestorForAdmin('${i.id}')">تعديل</button>
+              ${i.verifiedStatus !== 'verified' ? `<button class="primary" onclick="quickVerifyInvestor('${i.id}')">اعتماد ✓</button>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('adminRequestsBody').innerHTML = state.requests.length
+        ? state.requests.map(r => {
+            const owner = state.investors.find(i => i.id === r.investorId);
+            return `
+              <tr>
+                <td><strong>${escapeHtml(r.id)}</strong></td>
+                <td>${escapeHtml(owner ? owner.name : r.investorId)}</td>
+                <td>${escapeHtml(r.type)}</td>
+                <td>${escapeHtml(r.network)}</td>
+                <td>${formatMoney(r.amount)}</td>
+                <td><span class="status-pill ${statusClass(r.status)}">${escapeHtml(r.status)}</span></td>
+                <td>
+                  <select onchange="updateRequestStatus('${r.id}', this.value)">
+                    <option value="قيد المراجعة" ${r.status === 'قيد المراجعة' ? 'selected' : ''}>قيد المراجعة</option>
+                    <option value="بانتظار الإثبات" ${r.status === 'بانتظار الإثبات' ? 'selected' : ''}>بانتظار الإثبات</option>
+                    <option value="معتمد" ${r.status === 'معتمد' ? 'selected' : ''}>معتمد</option>
+                    <option value="مرفوض" ${r.status === 'مرفوض' ? 'selected' : ''}>مرفوض</option>
+                  </select>
+                </td>
+              </tr>
+            `;
+          }).join('')
+        : `<tr><td colspan="7" style="color: var(--text-muted);">لا توجد طلبات حتى الآن.</td></tr>`;
+
+      renderChats();
+      switchInvestorTab(currentInvestorTab);
+    }
+
+    function renderChats() {
+      const inv = getActiveInvestor();
+      const list = state.messages.filter(m => m.investorId === inv.id);
+      const html = list.length
+        ? list.map(m => `
+          <div class="msg ${m.sender === 'admin' ? 'admin' : 'investor'}">
+            <div>${escapeHtml(m.text)}</div>
+            <div class="msg-meta">${m.sender === 'admin' ? 'الإدارة' : escapeHtml(inv.name)} • ${escapeHtml(m.time)}</div>
+          </div>
+        `).join('')
+        : `<div style="color: var(--text-muted); font-size: 0.85rem;">ابدأ محادثة الدعم المباشرة الآن.</div>`;
+
+      document.getElementById('investorChatBox').innerHTML = html;
+      document.getElementById('adminChatBox').innerHTML = html;
+    }
+
+    function exportStateJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'moneyflow-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('تم تحميل النسخة الاحتياطية.');
+    }
+
+    function resetDemoData() {
+      state = cloneDefaultState();
+      saveState();
+      fillAdminFormFromActive();
+      renderAll();
+      showToast('تمت إعادة ضبط البيانات.');
+    }
+
+    window.addEventListener('online', () => {
+      updateNetworkStatus();
+      pushCloudSnapshot();
+    });
+    window.addEventListener('offline', updateNetworkStatus);
+
+    fillAdminFormFromActive();
+    renderAll();
   </script>
 </body>
-      </html>
+</html>
