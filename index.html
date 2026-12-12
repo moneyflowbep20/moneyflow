@@ -474,7 +474,7 @@
     const ADMIN_SECRET = "M1998jokr";
     const TELEGRAM_HANDLE = "MoneyFlow2o";
     const TELEGRAM_URL = "https://t.me/MoneyFlow2o";
-    const STORAGE_KEY = "moneyflow_platform_visual_v1";
+    const STORAGE_KEY = "moneyflow_platform_complete_v1";
 
     const CLOUD_SYNC_CONFIG = {
       enabled: false,
@@ -495,6 +495,32 @@
       profitDistributions: []
     };
 
+    // معاينة مؤقتة لمستثمر مكتمل التحقق والإيداع وقفل المحفظة (لا تُضاف لقاعدة المستخدمين ولا للعداد)
+    let verifiedPreviewUser = {
+      id: "preview_verified_investor",
+      firstName: "مستثمر",
+      patronymic: "مكتمل",
+      lastName: "التحقق",
+      phone: ADMIN_PHONE,
+      verificationStatus: "موثق",
+      depositStatus: "معتمد",
+      depositProofDataUrl: "",
+      depositProofName: "إثبات إيداع (BEP20)",
+      capital: 0,
+      profitsBalance: 0,
+      recipientWallet: "0x0000000000000000000000000000000000000000",
+      walletUnlocked: true,
+      walletLocked: true,
+      isPreviewOnly: true,
+      messages: [
+        {
+          sender: "admin",
+          text: "تم التحقق من الحساب واعتماد الإيداع وقفل المحفظة المستقبِلة على شبكة BEP20.",
+          time: new Date().toLocaleString("ar-SY")
+        }
+      ]
+    };
+
     let state = loadLocalState();
     let activeUserNav = "home"; // home | operations | chat | profile
     let activeAdminTab = "users"; // users | notifications | profits | settings
@@ -507,7 +533,7 @@
         if (!raw) return structuredClone(defaultState);
         const parsed = JSON.parse(raw);
         const cleanUsers = (Array.isArray(parsed.users) ? parsed.users : []).filter(
-          u => u && u.phone && u.phone.trim() !== ADMIN_PHONE
+          u => u && u.phone && u.phone.trim() !== ADMIN_PHONE && !u.isPreviewOnly
         );
         return {
           ...structuredClone(defaultState),
@@ -528,7 +554,7 @@
 
     async function saveState(syncCloud = true) {
       state.network = "BEP20";
-      state.users = state.users.filter(u => u.phone !== ADMIN_PHONE);
+      state.users = state.users.filter(u => u && u.phone && u.phone.trim() !== ADMIN_PHONE && !u.isPreviewOnly);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       if (syncCloud && CLOUD_SYNC_CONFIG.enabled && CLOUD_SYNC_CONFIG.endpointUrl) {
         try {
@@ -564,12 +590,16 @@
     }
 
     function getUserSharePercent(user) {
+      if (user && user.isPreviewOnly) return 0;
       const total = getTotalCapital();
       if (total <= 0) return 0;
       return (Number(user.capital || 0) / total) * 100;
     }
 
     function getCurrentUser() {
+      if (state.session.isAdminLoggedIn && state.session.viewAsOthers) {
+        return verifiedPreviewUser;
+      }
       if (!state.session.currentPhone || state.session.currentPhone === ADMIN_PHONE) return null;
       return state.users.find(u => u.phone === state.session.currentPhone) || null;
     }
@@ -660,15 +690,16 @@
       }
 
       if (state.session.isAdminLoggedIn && state.session.viewAsOthers) {
-        nav.style.display = "none";
-        renderAuthScreen(root, true);
+        nav.style.display = "flex";
+        renderBottomNav(nav);
+        renderInvestorScreen(root, verifiedPreviewUser);
         return;
       }
 
       const currentUser = getCurrentUser();
       if (!currentUser) {
         nav.style.display = "none";
-        renderAuthScreen(root, false);
+        renderAuthScreen(root);
       } else {
         nav.style.display = "flex";
         renderBottomNav(nav);
@@ -744,16 +775,10 @@
     }
 
     // =========================================================================
-    // شاشة الدخول وإنشاء حساب جديد
+    // شاشة الدخول وإنشاء حساب جديد (للمستثمرين فقط)
     // =========================================================================
-    function renderAuthScreen(root, isAdminPreview) {
+    function renderAuthScreen(root) {
       root.innerHTML = `
-        ${isAdminPreview ? `
-          <div class="alert alert-warn" style="margin-bottom:14px;">
-            وضع <strong>«عرض كما يظهر للآخرين»</strong>: صفحة الإدارة مخفية، وحساب الإدارة مستثنى من «أنشئ حساباً» ومن عدّاد المستخدمين.
-          </div>
-        ` : ""}
-
         <div class="card">
           <div class="row-flex" style="justify-content:space-between;">
             <div>
@@ -915,9 +940,16 @@
     // =========================================================================
     function renderInvestorScreen(root, user) {
       const sharePct = getUserSharePercent(user);
+      const isPreviewMode = Boolean(user.isPreviewOnly);
 
       if (activeUserNav === "home") {
         root.innerHTML = `
+          ${isPreviewMode ? `
+            <div class="alert alert-warn" style="margin-bottom:14px;">
+              وضع <strong>«عرض كما يظهر للآخرين»</strong>: معاينة مستثمر مكتمل التحقق والإيداع وقفل المحفظة — مستثنى من تسجيل الدخول وإنشاء الحساب ومن عدّاد المستخدمين.
+            </div>
+          ` : ""}
+
           <div class="card">
             <div class="row-flex" style="justify-content:space-between;">
               <div>
@@ -993,8 +1025,10 @@
             if (amt <= 0) return;
             user.capital = Number(user.capital || 0) + amt;
             user.profitsBalance = 0;
-            addNotification("reinvest", `${user.firstName} ${user.lastName} زاد رأس المال من الأرباح بمقدار ${formatMoney(amt)}`, user.phone);
-            await saveState();
+            if (!isPreviewMode) {
+              addNotification("reinvest", `${user.firstName} ${user.lastName} زاد رأس المال من الأرباح بمقدار ${formatMoney(amt)}`, user.phone);
+              await saveState();
+            }
             showToast("تمت إضافة الأرباح إلى رأس المال");
             render();
           };
@@ -1042,7 +1076,7 @@
                 المحفظة المستقبِلة مربوطة ومقفلة: <span class="mono"><strong>${user.recipientWallet}</strong></span>
               </div>
               <p style="margin-top:10px;">
-                لتغيير المحفظة بعد القفل، تواصل مع الإدارة أو عبر حساب تيليجرام:
+                لتغيير المحفظة بعد القفل، تواصل مع الإدارة أو عبر تيليجرام:
                 <a href="${TELEGRAM_URL}" target="_blank" rel="noopener noreferrer" style="color:var(--gold); font-weight:700;">@${TELEGRAM_HANDLE}</a>
               </p>
             ` : `
@@ -1075,9 +1109,11 @@
               text: `تم إرفاق صورة إثبات الإيداع (BEP20): ${f.name}`,
               time: new Date().toLocaleString("ar-SY")
             });
-            addNotification("deposit_proof", `إرفاق صورة إثبات إيداع من ${user.firstName} ${user.lastName} (${user.phone})`, user.phone);
-            await saveState();
-            showToast("تم إرسال الصورة وتنبيه الإدارة");
+            if (!isPreviewMode) {
+              addNotification("deposit_proof", `إرفاق صورة إثبات إيداع من ${user.firstName} ${user.lastName} (${user.phone})`, user.phone);
+              await saveState();
+            }
+            showToast(isPreviewMode ? "تمت تجربة الإرفاق في وضع المعاينة" : "تم إرسال الصورة وتنبيه الإدارة");
             render();
           };
           reader.readAsDataURL(f);
@@ -1094,8 +1130,10 @@
             if (!addr) return;
             user.recipientWallet = addr;
             user.walletLocked = true;
-            addNotification("wallet_bound", `ربط وقفل المحفظة المستقبِلة للمستخدم ${user.firstName} ${user.lastName}: ${addr}`, user.phone);
-            await saveState();
+            if (!isPreviewMode) {
+              addNotification("wallet_bound", `ربط وقفل المحفظة المستقبِلة للمستخدم ${user.firstName} ${user.lastName}: ${addr}`, user.phone);
+              await saveState();
+            }
             showToast("تم ربط وقفل المحفظة المستقبِلة");
             render();
           });
@@ -1133,9 +1171,11 @@
           if (!txt) return;
           user.messages.push({ sender: "user", text: txt, time: new Date().toLocaleString("ar-SY") });
           if (user.verificationStatus === "غير موثق") user.verificationStatus = "بانتظار التحقق";
-          addNotification("verification_msg", `رسالة/طلب تحقق من ${user.firstName} ${user.lastName}: ${txt}`, user.phone);
+          if (!isPreviewMode) {
+            addNotification("verification_msg", `رسالة/طلب تحقق من ${user.firstName} ${user.lastName}: ${txt}`, user.phone);
+            await saveState();
+          }
           inp.value = "";
-          await saveState();
           render();
         });
       }
@@ -1160,7 +1200,7 @@
     // لوحة الإدارة (محصورة بالمدير فقط)
     // =========================================================================
     function renderAdminDashboard(root) {
-      const publicUsers = state.users.filter(u => u.phone !== ADMIN_PHONE);
+      const publicUsers = state.users.filter(u => u.phone !== ADMIN_PHONE && !u.isPreviewOnly);
       const totalUsers = publicUsers.length;
       const verifiedCount = publicUsers.filter(u => u.verificationStatus === "موثق").length;
       const activeProofs = publicUsers.filter(u => Boolean(u.depositProofDataUrl)).length;
