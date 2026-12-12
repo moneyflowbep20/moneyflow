@@ -3,163 +3,1170 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-  <title>MoneyFlow — منصة الاستثمار الرقمي المشترك</title>
+  <title>MoneyFlow — منصة الاستثمار الرقمي الآمن</title>
   <style>
     :root {
-      --bg: #0b0e14;
-      --card: #131822;
-      --card-2: #19202e;
-      --gold: #d4af37;
-      --gold-soft: rgba(212, 175, 55, 0.16);
-      --text: #f3f5f8;
-      --muted: #9aa4b8;
-      --border: rgba(212, 175, 55, 0.25);
-      --ok: #22c55e;
-      --warn: #f59e0b;
+      --bg: #0c0f14;
+      --panel: #141820;
+      --panel-2: #191e28;
+      --input-bg: #222733;
+      --border: rgba(212, 175, 55, 0.28);
+      --border-soft: rgba(255, 255, 255, 0.08);
+      --gold: #e5b94c;
+      --gold-2: #c9972c;
+      --gold-text: #181204;
+      --text: #f3f4f6;
+      --muted: #9aa3b2;
+      --danger: #ef4444;
+      --success: #22c55e;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
     body {
-      background: radial-gradient(circle at top, #161d2b 0%, var(--bg) 60%);
-      color: var(--text);
       min-height: 100vh;
-      padding-bottom: 84px;
+      background:
+        radial-gradient(circle at top center, rgba(212, 175, 55, 0.09), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 20px 14px 86px;
     }
 
-    .container { max-width: 560px; margin: 0 auto; padding: 16px; }
+    .page-wrap {
+      width: 100%;
+      max-width: 450px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .brand-header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .brand-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      color: var(--text);
+    }
+
+    .brand-diamond {
+      color: var(--gold);
+      font-size: 20px;
+      transform: translateY(-2px);
+    }
+
+    .brand-subtitle {
+      margin-top: 5px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
 
     .topbar {
-      display: flex; align-items: center; justify-content: space-between;
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 12px 14px; margin-bottom: 14px; gap: 8px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      background: rgba(20, 24, 32, 0.9);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 10px 12px;
     }
-    .brand { font-weight: 800; font-size: 1.1rem; color: var(--gold); }
-    .brand-sub { font-size: 0.75rem; color: var(--muted); }
 
-    .user-pill {
-      display: inline-flex; align-items: center; gap: 8px;
-      background: var(--card-2); border: 1px solid var(--border);
-      border-radius: 999px; padding: 6px 12px; font-size: 0.82rem; font-weight: 700;
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--input-bg);
+      border: 1px solid var(--border-soft);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 15px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .screen-heading {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .screen-heading h1 {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 7px;
+    }
+
+    .screen-heading p {
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .card {
+      width: 100%;
+      background: linear-gradient(180deg, rgba(25, 30, 40, 0.96), rgba(16, 20, 27, 0.98));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 16px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+      margin-bottom: 14px;
+    }
+
+    .wallet-hero {
+      background:
+        radial-gradient(circle at top left, rgba(229, 185, 76, 0.2), transparent 55%),
+        linear-gradient(145deg, #252014, #141820 65%);
+      border: 1px solid rgba(229, 185, 76, 0.42);
+      border-radius: 18px;
+      padding: 18px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .wallet-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .verify-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+
+    .verify-badge.unverified {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .wallet-greeting {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .wallet-stats {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .capital-amount {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--gold);
+      margin-top: 3px;
+    }
+
+    .perf-box {
+      text-align: left;
+    }
+
+    .perf-val {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      background: rgba(229, 185, 76, 0.14);
+      color: var(--gold);
+      border: 1px solid var(--border);
+    }
+
+    .wallet-addr-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(12, 15, 20, 0.65);
+      border: 1px solid var(--border-soft);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+    }
+
+    .mini-copy-btn {
+      background: var(--input-bg);
+      color: var(--gold);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
       cursor: pointer;
     }
 
-    .badge {
-      padding: 5px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
-      border: 1px solid transparent; white-space: nowrap;
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border-soft);
+      border-radius: 13px;
+      padding: 5px;
+      margin-bottom: 14px;
+      width: 100%;
     }
-    .badge-ok { background: rgba(34, 197, 94, 0.14); color: #86efac; border-color: rgba(34, 197, 94, 0.35); }
-    .badge-warn { background: rgba(245, 158, 11, 0.14); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
 
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 18px; padding: 16px; margin-bottom: 14px;
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 8px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
     }
-    .card-gold {
-      background: linear-gradient(145deg, #1b2130, #121620);
-      border: 1px solid var(--gold);
-    }
-    .title { font-size: 1.15rem; font-weight: 800; margin-bottom: 6px; }
-    .subtitle { font-size: 0.88rem; color: var(--muted); line-height: 1.6; margin-bottom: 12px; }
 
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
-    input, select {
-      width: 100%; background: var(--card-2); color: var(--text);
-      border: 1px solid rgba(255,255,255,0.12); border-radius: 12px;
-      padding: 11px 12px; font-size: 0.92rem; margin-bottom: 12px; outline: none;
+    .tab-btn.active {
+      background: var(--input-bg);
+      color: var(--gold);
+      border: 1px solid var(--border);
     }
-    input:focus, select:focus { border-color: var(--gold); }
 
-    .btn {
-      width: 100%; border: none; border-radius: 12px; padding: 12px 14px;
-      font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: 0.2s;
+    .section-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      color: var(--text);
     }
-    .btn-gold { background: var(--gold); color: #111318; }
-    .btn-gold:hover { filter: brightness(1.06); }
-    .btn-dark { background: var(--card-2); color: var(--text); border: 1px solid rgba(255,255,255,0.14); margin-top: 8px; }
-    .btn-small { width: auto; padding: 7px 12px; font-size: 0.8rem; border-radius: 10px; }
-
-    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
-    .stat-box { background: var(--card-2); border-radius: 14px; padding: 12px; border: 1px solid rgba(255,255,255,0.06); }
-    .stat-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
-    .stat-val { font-size: 1.05rem; font-weight: 800; color: var(--gold); }
 
     .offer-card {
-      background: var(--card-2); border: 1px solid rgba(212, 175, 55, 0.22);
-      border-radius: 16px; padding: 14px; margin-bottom: 12px;
-    }
-    .offer-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
-    .offer-title { font-weight: 800; font-size: 1rem; color: var(--gold); }
-    .offer-tag { font-size: 0.72rem; background: var(--gold-soft); color: var(--gold); padding: 4px 8px; border-radius: 8px; font-weight: 700; }
-
-    .checklist { list-style: none; margin: 10px 0 14px; }
-    .checklist li {
-      background: var(--card-2); border-radius: 12px; padding: 10px 12px;
-      margin-bottom: 8px; font-size: 0.88rem; line-height: 1.55;
-      border-right: 3px solid var(--gold);
+      background: var(--panel);
+      border: 1px solid var(--border-soft);
+      border-radius: 15px;
+      padding: 15px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
 
-    .wallet-box-addr {
-      background: var(--card-2); border: 1px dashed var(--gold);
-      border-radius: 12px; padding: 10px; font-family: monospace; font-size: 0.8rem;
-      word-break: break-all; margin: 8px 0;
+    .offer-card.featured {
+      border-color: rgba(229, 185, 76, 0.45);
+      background: linear-gradient(180deg, rgba(35, 30, 18, 0.9), rgba(20, 24, 32, 0.95));
     }
 
-    .history-list { list-style: none; margin-top: 8px; }
-    .history-item {
-      background: var(--card-2); border-radius: 12px; padding: 10px 12px;
-      margin-bottom: 8px; font-size: 0.84rem; line-height: 1.6;
-      border: 1px solid rgba(255,255,255,0.06);
+    .offer-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    .offer-meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .tag-popular {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(229, 185, 76, 0.18);
+      color: var(--gold);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #e5e7eb;
+      margin-bottom: 7px;
+    }
+
+    .input-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: var(--input-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 11px;
+    }
+
+    .input-box:focus-within {
+      border-color: var(--gold);
+    }
+
+    .input-box input,
+    .input-box select {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 14px;
+      padding: 12px 14px 12px 38px;
+      font-family: inherit;
+    }
+
+    .input-box select option {
+      background: var(--panel);
+      color: var(--text);
+    }
+
+    .input-box input::placeholder {
+      color: #6f7785;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 12px;
+      color: #7c8594;
+      font-size: 15px;
+      pointer-events: none;
+    }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 11px;
+      padding: 12.5px 15px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      text-decoration: none;
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, var(--gold), var(--gold-2));
+      color: var(--gold-text);
+      box-shadow: 0 8px 20px rgba(212, 175, 55, 0.22);
+      margin-bottom: 10px;
+    }
+
+    .btn-secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border-soft);
+    }
+
+    .btn-sm {
+      width: auto;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      margin-bottom: 0;
+    }
+
+    .deposit-box {
+      background: var(--panel);
+      border: 1px solid var(--border-soft);
+      border-radius: 15px;
+      padding: 15px 14px;
+      margin-top: 8px;
+    }
+
+    .deposit-addr {
+      background: var(--input-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 12px;
+      word-break: break-all;
+      color: #e5e7eb;
+      margin: 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .notice-box {
+      width: 100%;
+      margin-top: 12px;
+      background: rgba(212, 175, 55, 0.08);
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      border-radius: 13px;
+      padding: 12px 13px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #e5d8a8;
+    }
+
+    .support-link {
+      width: 100%;
+      margin-top: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border-soft);
+      border-radius: 13px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .item-row {
+      background: var(--input-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .msg-box {
+      margin-top: 11px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .msg-error {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .msg-success {
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86efac;
     }
 
     .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0;
-      background: rgba(14, 18, 27, 0.96); backdrop-filter: blur(10px);
-      border-top: 1px solid var(--border);
-      display: flex; justify-content: space-around; padding: 8px 6px; z-index: 50;
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 450px;
+      background: rgba(16, 20, 27, 0.96);
+      border-top: 1px solid var(--border-soft);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 6px 10px;
+      z-index: 40;
     }
-    .nav-btn {
-      background: none; border: none; color: var(--muted);
-      font-size: 0.78rem; font-weight: 700; cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 8px;
-    }
-    .nav-btn.active { color: var(--gold); }
 
-    .hidden { display: none !important; }
-    .toast {
-      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
-      background: var(--gold); color: #111318; font-weight: 800;
-      padding: 10px 16px; border-radius: 12px; font-size: 0.86rem;
-      z-index: 100; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    .nav-item {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      font-family: inherit;
+      text-decoration: none;
+    }
+
+    .nav-item.active {
+      color: var(--gold);
+    }
+
+    .footer-note {
+      margin-top: 18px;
+      font-size: 12px;
+      color: #6d7584;
+      text-align: center;
+    }
+
+    .hidden {
+      display: none !important;
     }
   </style>
 </head>
 <body>
-  <div id="toast" class="toast hidden"></div>
-
-  <div class="container">
-    <!-- الشريط العلوي -->
-    <header class="topbar">
-      <div>
-        <div class="brand">MoneyFlow ✦</div>
-        <div class="brand-sub">منصة الاستثمار الرقمي المشترك</div>
+  <div class="page-wrap">
+    <header class="brand-header">
+      <div class="brand-title">
+        <span>MoneyFlow</span>
+        <span class="brand-diamond">✦</span>
       </div>
-      <div id="headerUserArea">
-        <button class="btn btn-gold btn-small" onclick="showScreen('login')">دخول المستثمر</button>
-      </div>
+      <div class="brand-subtitle">منصة الاستثمار الرقمي الآمن</div>
     </header>
 
-    <!-- 1. واجهة تسجيل الدخول بالاسم واللقب ورقم الهاتف -->
-    <section id="screen-login" class="card card-gold">
-      <div class="title">تسجيل دخول المستثمر</div>
-      <p class="subtitle">أدخل الاسم واللقب ورقم الهاتف لربط حسابك وفتح ملفك الشخصي أو إنشاء طلب انضمام جديد.</p>
+    <!-- 1. شاشة تسجيل الدخول -->
+    <main id="loginScreen" style="width: 100%;">
+      <div class="screen-heading">
+        <h1>تسجيل دخول المستثمر</h1>
+        <p>أدخل بياناتك للوصول إلى محفظتك ومسارات الاستثمار</p>
+      </div>
 
-      <form id="loginForm">
-        <label for="firstNameInput">الاسم الأول</label>
-        <input type="text" id="firstNameInput" placeholder="مثال: أحمد" maxlength="40" required />
+      <section class="card">
+        <form id="loginForm">
+          <div class="field">
+            <label for="loginFirstName">الاسم الأول</label>
+            <div class="input-box">
+              <input id="loginFirstName" type="text" placeholder="أدخل الاسم الأول" required />
+              <span class="input-icon">👤</span>
+            </div>
+          </div>
 
-        <label for="lastNameInput">اللقب (اسم العائلة)</label>
-        <input type="text" id="lastNameInput" placeholder="مثال: الخالدي" maxlength="40" required />
+          <div class="field">
+            <label for="loginLastName">اللقب (العائلة)</label>
+            <div class="input-box">
+              <input id="loginLastName" type="text" placeholder="أدخل اللقب" required />
+              <span class="input-icon">🪪</span>
+            </div>
+          </div>
 
-        <label for="phoneInput">رقم الهاتف</label>
-        <input type="tel" id="phoneInput" dir="ltr" style="text-align:
+          <div class="field">
+            <label for="loginPin">رمز الدخول / PIN (اختياري)</label>
+            <div class="input-box">
+              <input id="loginPin" type="password" inputmode="numeric" placeholder="••••" />
+              <span class="input-icon">🔒</span>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-gold">
+            <span>🔓</span>
+            <span>تسجيل الدخول</span>
+          </button>
+
+          <button type="button" id="joinRequestBtn" class="btn btn-secondary">
+            إنشاء حساب / طلب انضمام جديد
+          </button>
+
+          <div id="loginMsg" class="msg-box hidden"></div>
+        </form>
+      </section>
+
+      <div class="notice-box">
+        <span>ⓘ</span>
+        <span>للانضمام وتوثيق الحساب الجديد، يرجى إرسال فيديو الهوية وإثبات التحويل عبر خدمة العملاء</span>
+      </div>
+
+      <a class="support-link" href="https://t.me/MoneyFlow2o" target="_blank" rel="noopener noreferrer">
+        <span>✈</span>
+        <span>خدمة العملاء (Telegram) @MoneyFlow2o</span>
+      </a>
+    </main>
+
+    <!-- 2. شاشة حساب المستثمر الداخلية -->
+    <section id="dashboardScreen" class="hidden" style="width: 100%;">
+      <div class="topbar">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div class="user-chip">
+            <span>👤</span>
+            <span id="topUserName">أحمد الخالدي</span>
+          </div>
+          <button type="button" id="notifyBtn" class="icon-btn" title="الإشعارات">🔔</button>
+        </div>
+        <button type="button" id="logoutBtn" class="btn btn-secondary btn-sm">خروج</button>
+      </div>
+
+      <div id="notifyBanner" class="notice-box hidden" style="margin-bottom: 12px;">
+        <span>🔔</span>
+        <span id="notifyText">لا توجد إشعارات جديدة حالياً.</span>
+      </div>
+
+      <div class="wallet-hero">
+        <div class="wallet-top-row">
+          <span id="verifyBadge" class="verify-badge">الحساب: موثق ✓</span>
+          <span style="font-size: 12px; color: var(--muted);">محفظة رقمية</span>
+        </div>
+
+        <div id="welcomeTitle" class="wallet-greeting">أهلاً بك، أحمد الخالدي</div>
+
+        <div class="wallet-stats">
+          <div>
+            <div style="font-size: 12.5px; color: var(--muted);">رأس المال المستثمر</div>
+            <div id="capitalDisplay" class="capital-amount">5,200 USDT</div>
+          </div>
+          <div class="perf-box">
+            <div style="font-size: 12px; color: var(--muted);">نتيجة المحفظة الفعلية</div>
+            <div id="performanceDisplay" class="perf-val">+640 USDT (غير مضمونة)</div>
+          </div>
+        </div>
+
+        <div class="wallet-addr-row">
+          <div>
+            <span style="color: var(--muted);">رقم المحفظة: </span>
+            <span id="shortWalletDisplay">0x50e2...62c4</span>
+          </div>
+          <button type="button" id="copyShortWalletBtn" class="mini-copy-btn">نسخ</button>
+        </div>
+
+        <button type="button" id="openProfileTabBtn" class="btn btn-secondary btn-sm" style="width: 100%;">
+          <span>🪪</span>
+          <span>عرض الملف الشخصي والتوثيق</span>
+        </button>
+      </div>
+
+      <div class="tabs-bar">
+        <button type="button" class="tab-btn active" data-tab="offers">العروض والفرص</button>
+        <button type="button" class="tab-btn" data-tab="ops">العمليات</button>
+        <button type="button" class="tab-btn" data-tab="wallet">محفظتي</button>
+      </div>
+
+      <!-- تبويب العروض والفرص -->
+      <div id="tab-offers">
+        <div class="section-title">المسارات الاستثمارية المتاحة</div>
+
+        <div class="offer-card">
+          <div>
+            <div class="offer-title">مسار النمو الذهبي</div>
+            <div class="offer-meta">
+              الحد الأدنى للمشاركة: 200 USDT<br />
+              النتيجة: متغيرة حسب نشاط السوق (بدون ربح محدد أو مضمون)
+            </div>
+          </div>
+          <button type="button" class="btn btn-gold btn-sm select-offer-btn" data-offer="مسار النمو الذهبي">مشاركة</button>
+        </div>
+
+        <div class="offer-card">
+          <div>
+            <div class="offer-title">مسار الاستثمار المتقدم</div>
+            <div class="offer-meta">
+              الحد الأدنى للمشاركة: 1,000 USDT<br />
+              متابعة دورية ونتيجة فعلية غير ثابتة
+            </div>
+          </div>
+          <button type="button" class="btn btn-gold btn-sm select-offer-btn" data-offer="مسار الاستثمار المتقدم">مشاركة</button>
+        </div>
+
+        <div class="offer-card featured">
+          <div>
+            <span class="tag-popular">الأكثر طلباً</span>
+            <div class="offer-title">المسار الخاص المميز</div>
+            <div class="offer-meta">
+              الحد الأدنى للمشاركة: 5,000 USDT<br />
+              مخصص للمحافظ الكبيرة — عائد متغير حسب الأداء الفعلي
+            </div>
+          </div>
+          <button type="button" class="btn btn-gold btn-sm select-offer-btn" data-offer="المسار الخاص المميز">مشاركة</button>
+        </div>
+
+        <div id="offerActionMsg" class="msg-box hidden"></div>
+
+        <div class="deposit-box">
+          <div class="section-title" style="margin-bottom: 6px;">إيداع سريع</div>
+          <div style="font-size: 13px; color: var(--muted);">إيداع عبر BNB Smart Chain (BEP20)</div>
+          <div class="deposit-addr">
+            <span id="fullWalletAddr">0x50e277e53f0a25fc445ac3e5d542011d6ca962c4</span>
+            <button type="button" id="copyFullWalletBtn" class="mini-copy-btn">نسخ</button>
+          </div>
+          <div style="font-size: 12px; color: var(--muted); line-height: 1.55;">
+            الحد الأدنى 200 USDT. بعد التحويل، أرسل الإيصال لخدمة العملاء.
+          </div>
+        </div>
+      </div>
+
+      <!-- تبويب العمليات -->
+      <div id="tab-ops" class="hidden">
+        <div class="card">
+          <div class="section-title">سجل العمليات والحركات</div>
+          <div id="operationsList"></div>
+        </div>
+      </div>
+
+      <!-- تبويب محفظتي / الملف الشخصي -->
+      <div id="tab-wallet" class="hidden">
+        <div class="card">
+          <div class="section-title">الملف الشخصي وتفاصيل المحفظة</div>
+          <div class="item-row">
+            <div><strong>الاسم الكامل:</strong> <span id="profileName">-</span></div>
+            <div><strong>حالة التوثيق:</strong> <span id="profileStatus">-</span></div>
+            <div><strong>رأس المال:</strong> <span id="profileCapital">-</span></div>
+            <div><strong>نتيجة الأداء الحالية:</strong> <span id="profilePerf">-</span></div>
+            <div><strong>المسار المختار:</strong> <span id="profileOffer">-</span></div>
+            <div><strong>عنوان BEP20:</strong> <span id="profileWallet" style="word-break: break-all;">-</span></div>
+          </div>
+          <div class="notice-box" style="margin-top: 12px;">
+            <span>ⓘ</span>
+            <span>تخضع نتائج الاستثمار لتقلبات السوق والأداء الفعلي ولا تتضمن أي فائدة أو ربح مضمون مسبقاً.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. لوحة الإدارة عبر ?admin=19981998 -->
+    <section id="adminScreen" class="card hidden">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border-soft);">
+        <div>
+          <h2 style="font-size: 19px; font-weight: 800;">لوحة الإدارة</h2>
+          <p style="font-size: 12.5px; color: var(--muted);">إدارة المستثمرين، رأس المال، والنتائج الفعلية</p>
+        </div>
+        <span class="tag-popular" style="margin: 0;">ADMIN</span>
+      </div>
+
+      <form id="adminSaveInvestorForm">
+        <div class="field">
+          <label for="admName">اسم المستثمر واللقب</label>
+          <div class="input-box">
+            <input id="admName" type="text" placeholder="مثال: أحمد الخالدي" required />
+            <span class="input-icon">👤</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="admCapital">رأس المال المستثمر (USDT)</label>
+          <div class="input-box">
+            <input id="admCapital" type="number" step="0.01" placeholder="5200" required />
+            <span class="input-icon">💰</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="admPerf">نتيجة المحفظة الفعلية (USDT)</label>
+          <div class="input-box">
+            <input id="admPerf" type="number" step="0.01" placeholder="640" required />
+            <span class="input-icon">📊</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="admVerified">حالة الحساب</label>
+          <div class="input-box">
+            <select id="admVerified">
+              <option value="true">الحساب: موثق ✓</option>
+              <option value="false">بانتظار التوثيق</option>
+            </select>
+            <span class="input-icon">🪪</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="admWallet">عنوان محفظة BEP20</label>
+          <div class="input-box">
+            <input id="admWallet" type="text" value="0x50e277e53f0a25fc445ac3e5d542011d6ca962c4" required />
+            <span class="input-icon">🔗</span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-gold">حفظ / تحديث بيانات المستثمر</button>
+      </form>
+
+      <div style="margin-top: 14px; display: flex; align-items: center; justify-content: space-between;">
+        <strong style="font-size: 14px; color: var(--gold);">المستثمرون المسجلون</strong>
+        <button type="button" id="exitAdminBtn" class="btn btn-secondary btn-sm">العودة لوضع المستثمر</button>
+      </div>
+
+      <div id="adminInvestorsList"></div>
+    </section>
+
+    <footer class="footer-note">
+      جميع الحقوق محفوظة © MoneyFlow 2026
+    </footer>
+  </div>
+
+  <!-- شريط التنقل السفلي -->
+  <nav id="bottomNav" class="bottom-nav hidden">
+    <button type="button" class="nav-item active" data-nav="offers">
+      <span>🏠</span>
+      <span>الرئيسية</span>
+    </button>
+    <button type="button" class="nav-item" data-nav="wallet">
+      <span>👤</span>
+      <span>الملف الشخصي</span>
+    </button>
+    <button type="button" class="nav-item" data-nav="ops">
+      <span>📊</span>
+      <span>العمليات</span>
+    </button>
+    <a class="nav-item" href="https://t.me/MoneyFlow2o" target="_blank" rel="noopener noreferrer">
+      <span>🎧</span>
+      <span>الدعم</span>
+    </a>
+  </nav>
+
+  <script>
+    (function () {
+      const ADMIN_CODE = "19981998";
+      const DB_KEY = "moneyflow_db_v2";
+      const SESSION_KEY = "moneyflow_active_user_v2";
+      const DEFAULT_WALLET = "0x50e277e53f0a25fc445ac3e5d542011d6ca962c4";
+
+      const params = new URLSearchParams(window.location.search);
+      const isAdminRoute = params.get("admin") === ADMIN_CODE;
+
+      const loginScreen = document.getElementById("loginScreen");
+      const dashboardScreen = document.getElementById("dashboardScreen");
+      const adminScreen = document.getElementById("adminScreen");
+      const bottomNav = document.getElementById("bottomNav");
+
+      function getDefaultInvestors() {
+        return [
+          {
+            name: "أحمد الخالدي",
+            capital: 5200,
+            performance: 640,
+            verified: true,
+            wallet: DEFAULT_WALLET,
+            offer: "مسار النمو الذهبي",
+            ops: [
+              { title: "تفعيل المحفظة وتوثيق الحساب", amount: "5,200 USDT", status: "مكتمل" },
+              { title: "نتيجة متابعة دورية للمحفظة", amount: "+640 USDT (متغير)", status: "مسجل" }
+            ]
+          }
+        ];
+      }
+
+      function loadInvestors() {
+        try {
+          const raw = localStorage.getItem(DB_KEY);
+          if (!raw) {
+            const initial = getDefaultInvestors();
+            localStorage.setItem(DB_KEY, JSON.stringify(initial));
+            return initial;
+          }
+          return JSON.parse(raw);
+        } catch {
+          return getDefaultInvestors();
+        }
+      }
+
+      function saveInvestors(list) {
+        localStorage.setItem(DB_KEY, JSON.stringify(list));
+      }
+
+      function formatShortWallet(addr) {
+        const clean = (addr || DEFAULT_WALLET).trim();
+        if (clean.length <= 12) return clean;
+        return clean.slice(0, 6) + "..." + clean.slice(-4);
+      }
+
+      function formatSignedAmount(val) {
+        const num = Number(val || 0);
+        const sign = num >= 0 ? "+" : "-";
+        return `${sign}${Math.abs(num).toLocaleString("en-US")} USDT (غير مضمونة)`;
+      }
+
+      function showLoginMsg(text, type) {
+        const box = document.getElementById("loginMsg");
+        box.textContent = text;
+        box.className = "msg-box " + (type === "success" ? "msg-success" : "msg-error");
+      }
+
+      function setActiveTab(tabName) {
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.tab === tabName);
+        });
+        document.getElementById("tab-offers").classList.toggle("hidden", tabName !== "offers");
+        document.getElementById("tab-ops").classList.toggle("hidden", tabName !== "ops");
+        document.getElementById("tab-wallet").classList.toggle("hidden", tabName !== "wallet");
+
+        document.querySelectorAll(".nav-item[data-nav]").forEach((nav) => {
+          nav.classList.toggle("active", nav.dataset.nav === tabName);
+        });
+      }
+
+      function renderDashboard(investor) {
+        const walletAddr = investor.wallet || DEFAULT_WALLET;
+        const capNum = Number(investor.capital || 0);
+
+        document.getElementById("topUserName").textContent = investor.name;
+        document.getElementById("welcomeTitle").textContent = `أهلاً بك، ${investor.name}`;
+        document.getElementById("capitalDisplay").textContent = `${capNum.toLocaleString("en-US")} USDT`;
+        document.getElementById("performanceDisplay").textContent = formatSignedAmount(investor.performance);
+        document.getElementById("shortWalletDisplay").textContent = formatShortWallet(walletAddr);
+        document.getElementById("fullWalletAddr").textContent = walletAddr;
+
+        const badge = document.getElementById("verifyBadge");
+        if (investor.verified) {
+          badge.textContent = "الحساب: موثق ✓";
+          badge.className = "verify-badge";
+        } else {
+          badge.textContent = "بانتظار التوثيق";
+          badge.className = "verify-badge unverified";
+        }
+
+        document.getElementById("profileName").textContent = investor.name;
+        document.getElementById("profileStatus").textContent = investor.verified ? "موثق ✓" : "بانتظار التوثيق";
+        document.getElementById("profileCapital").textContent = `${capNum.toLocaleString("en-US")} USDT`;
+        document.getElementById("profilePerf").textContent = formatSignedAmount(investor.performance);
+        document.getElementById("profileOffer").textContent = investor.offer || "لم يتم التحديد بعد";
+        document.getElementById("profileWallet").textContent = walletAddr;
+
+        const opsList = document.getElementById("operationsList");
+        const ops = investor.ops && investor.ops.length ? investor.ops : [];
+        if (!ops.length) {
+          opsList.innerHTML = '<div class="item-row" style="color: var(--muted);">لا توجد عمليات مسجلة بعد.</div>';
+        } else {
+          opsList.innerHTML = ops
+            .map(
+              (op) => `
+              <div class="item-row">
+                <div><strong>${op.title}</strong></div>
+                <div>القيمة / النتيجة: ${op.amount}</div>
+                <div style="color: var(--muted);">الحالة: ${op.status}</div>
+              </div>`
+            )
+            .join("");
+        }
+
+        loginScreen.classList.add("hidden");
+        adminScreen.classList.add("hidden");
+        dashboardScreen.classList.remove("hidden");
+        bottomNav.classList.remove("hidden");
+      }
+
+      function renderAdminInvestors() {
+        const list = loadInvestors();
+        const container = document.getElementById("adminInvestorsList");
+        if (!list.length) {
+          container.innerHTML = '<div class="item-row" style="color: var(--muted);">لا يوجد مستثمرون مسجلون.</div>';
+          return;
+        }
+        container.innerHTML = list
+          .map(
+            (inv, idx) => `
+            <div class="item-row">
+              <div><strong>الاسم:</strong> ${inv.name}</div>
+              <div><strong>رأس المال:</strong> ${Number(inv.capital || 0).toLocaleString("en-US")} USDT</div>
+              <div><strong>النتيجة الفعلية:</strong> ${formatSignedAmount(inv.performance)}</div>
+              <div><strong>الحالة:</strong> ${inv.verified ? "موثق ✓" : "بانتظار التوثيق"}</div>
+              <div style="margin-top: 8px; display: flex; gap: 8px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="editInvestor(${idx})">تعديل</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="deleteInvestor(${idx})">حذف</button>
+              </div>
+            </div>`
+          )
+          .join("");
+      }
+
+      window.editInvestor = function (idx) {
+        const inv = loadInvestors()[idx];
+        if (!inv) return;
+        document.getElementById("admName").value = inv.name;
+        document.getElementById("admCapital").value = inv.capital;
+        document.getElementById("admPerf").value = inv.performance;
+        document.getElementById("admVerified").value = String(Boolean(inv.verified));
+        document.getElementById("admWallet").value = inv.wallet || DEFAULT_WALLET;
+      };
+
+      window.deleteInvestor = function (idx) {
+        const list = loadInvestors();
+        list.splice(idx, 1);
+        saveInvestors(list);
+        renderAdminInvestors();
+      };
+
+      function copyText(text, successLabel) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        }
+        const msg = document.getElementById("offerActionMsg");
+        msg.textContent = successLabel;
+        msg.className = "msg-box msg-success";
+      }
+
+      document.getElementById("loginForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const first = document.getElementById("loginFirstName").value.trim();
+        const last = document.getElementById("loginLastName").value.trim();
+        const fullName = `${first} ${last}`.trim();
+
+        const list = loadInvestors();
+        const found = list.find((item) => item.name.toLowerCase() === fullName.toLowerCase());
+        if (found) {
+          localStorage.setItem(SESSION_KEY, found.name);
+          renderDashboard(found);
+          setActiveTab("offers");
+        } else {
+          showLoginMsg("الحساب غير مسجل بعد. يمكنك الضغط على «إنشاء حساب / طلب انضمام جديد».", "error");
+        }
+      });
+
+      document.getElementById("joinRequestBtn").addEventListener("click", function () {
+        const first = document.getElementById("loginFirstName").value.trim();
+        const last = document.getElementById("loginLastName").value.trim();
+        if (!first || !last) {
+          showLoginMsg("يرجى إدخال الاسم الأول واللقب أولاً لتسجيل طلب الانضمام.", "error");
+          return;
+        }
+        const fullName = `${first} ${last}`.trim();
+        const list = loadInvestors();
+        let existing = list.find((item) => item.name.toLowerCase() === fullName.toLowerCase());
+        if (!existing) {
+          existing = {
+            name: fullName,
+            capital: 0,
+            performance: 0,
+            verified: false,
+            wallet: DEFAULT_WALLET,
+            offer: "بانتظار الاختيار",
+            ops: [{ title: "طلب انضمام جديد", amount: "0 USDT", status: "قيد المراجعة" }]
+          };
+          list.push(existing);
+          saveInvestors(list);
+        }
+        showLoginMsg("تم تسجيل طلب الانضمام بنجاح. أرسل فيديو الهوية وإثبات التحويل عبر @MoneyFlow2o للتفعيل.", "success");
+      });
+
+      document.getElementById("logoutBtn").addEventListener("click", function () {
+        localStorage.removeItem(SESSION_KEY);
+        dashboardScreen.classList.add("hidden");
+        bottomNav.classList.add("hidden");
+        loginScreen.classList.remove("hidden");
+      });
+
+      document.getElementById("notifyBtn").addEventListener("click", function () {
+        const banner = document.getElementById("notifyBanner");
+        const activeName = localStorage.getItem(SESSION_KEY) || "أحمد الخالدي";
+        document.getElementById("notifyText").textContent = `مرحباً ${activeName}، يتم عرض بيانات محفظتك ونتائجها الفعلية المحدثة.`;
+        banner.classList.toggle("hidden");
+      });
+
+      document.getElementById("openProfileTabBtn").addEventListener("click", function () {
+        setActiveTab("wallet");
+      });
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setActiveTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll(".nav-item[data-nav]").forEach((nav) => {
+        nav.addEventListener("click", () => setActiveTab(nav.dataset.nav));
+      });
+
+      document.querySelectorAll(".select-offer-btn").forEach((btn) => {
+        btn.addEventListener("click", function () {
+          const activeName = localStorage.getItem(SESSION_KEY);
+          const list = loadInvestors();
+          const user = list.find((u) => u.name === activeName);
+          if (user) {
+            user.offer = btn.dataset.offer;
+            user.ops = user.ops || [];
+            user.ops.unshift({
+              title: `اختيار ${btn.dataset.offer}`,
+              amount: `${Number(user.capital || 0).toLocaleString("en-US")} USDT`,
+              status: "نتيجة متغيرة حسب الأداء الفعلي"
+            });
+            saveInvestors(list);
+            renderDashboard(user);
+          }
+          const msg = document.getElementById("offerActionMsg");
+          msg.textContent = `تم تسجيل رغبتك في (${btn.dataset.offer}). العائد يعتمد على الأداء الفعلي دون أي ربح ثابت أو مضمون.`;
+          msg.className = "msg-box msg-success";
+        });
+      });
+
+      document.getElementById("copyShortWalletBtn").addEventListener("click", function () {
+        copyText(document.getElementById("fullWalletAddr").textContent.trim(), "تم نسخ عنوان المحفظة.");
+      });
+
+      document.getElementById("copyFullWalletBtn").addEventListener("click", function () {
+        copyText(document.getElementById("fullWalletAddr").textContent.trim(), "تم نسخ عنوان الإيداع BEP20.");
+      });
+
+      document.getElementById("adminSaveInvestorForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const name = document.getElementById("admName").value.trim();
+        const capital = parseFloat(document.getElementById("admCapital").value || "0");
+        const performance = parseFloat(document.getElementById("admPerf").value || "0");
+        const verified = document.getElementById("admVerified").value === "true";
+        const wallet = document.getElementById("admWallet").value.trim() || DEFAULT_WALLET;
+
+        if (!name) return;
+
+        const list = loadInvestors();
+        const existingIndex = list.findIndex((item) => item.name.toLowerCase() === name.toLowerCase());
+        if (existingIndex >= 0) {
+          list[existingIndex].capital = capital;
+          list[existingIndex].performance = performance;
+          list[existingIndex].verified = verified;
+          list[existingIndex].wallet = wallet;
+        } else {
+          list.push({
+            name,
+            capital,
+            performance,
+            verified,
+            wallet,
+            offer: "مسار النمو الذهبي",
+            ops: [{ title: "إضافة حساب عبر الإدارة", amount: `${capital.toLocaleString("en-US")} USDT`, status: "مفعل" }]
+          });
+        }
+
+        saveInvestors(list);
+        renderAdminInvestors();
+        e.target.reset();
+        document.getElementById("admWallet").value = DEFAULT_WALLET;
+      });
+
+      document.getElementById("exitAdminBtn").addEventListener("click", function () {
+        window.location.href = window.location.origin + window.location.pathname;
+      });
+
+      if (isAdminRoute) {
+        loginScreen.classList.add("hidden");
+        dashboardScreen.classList.add("hidden");
+        bottomNav.classList.add("hidden");
+        adminScreen.classList.remove("hidden");
+        renderAdminInvestors();
+      } else {
+        const savedUser = localStorage.getItem(SESSION_KEY);
+        const found = loadInvestors().find((u) => u.name === savedUser);
+        if (found) {
+          renderDashboard(found);
+        }
+      }
+    })();
+  </script>
+</body>
+      </html>
