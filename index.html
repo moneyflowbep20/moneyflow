@@ -858,12 +858,38 @@
       );
     }
 
-    function addNotification(type, message, targetPhone = null) {
+    function hasPendingWithdrawal(u) {
+      return Array.isArray(u.ledger) && u.ledger.some(item => item && item.status === "قيد السحب");
+    }
+
+    async function completePendingWithdrawal(user, ledgerId = null) {
+      if (!user || !Array.isArray(user.ledger)) return false;
+      let updatedCount = 0;
+      user.ledger = user.ledger.map(item => {
+        if (item && item.status === "قيد السحب" && (!ledgerId || item.id === ledgerId)) {
+          updatedCount += 1;
+          return { ...item, status: "مكتمل" };
+        }
+        return item;
+      });
+      if (updatedCount === 0) return false;
+      user.messages = Array.isArray(user.messages) ? user.messages : [];
+      user.messages.push({
+        sender: "admin",
+        text: `تم إرسال الأرباح إلى محفظتك المقفلة (${user.recipientWallet || "BEP20"}) وحالة السحب الآن: مكتمل.`,
+        time: new Date().toLocaleString("ar-SY")
+      });
+      return true;
+    }
+
+    function addNotification(type, message, targetPhone = null, meta = {}) {
       state.notifications.unshift({
         id: "notif_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         type,
         message,
         targetPhone,
+        ledgerId: meta.ledgerId || null,
+        amount: meta.amount ?? null,
         readByAdmin: false,
         createdAt: new Date().toLocaleString("ar-SY")
       });
@@ -903,6 +929,7 @@
       user.profitsBalance = 0;
       user.ledger = user.ledger || [];
       user.ledger.unshift({
+        id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
         kind: "إضافة الأرباح إلى رأس المال الأساسي",
         network: "BEP20",
         amount: amt,
@@ -958,6 +985,7 @@
       u.profitsBalance = newProfits;
       u.ledger = u.ledger || [];
       u.ledger.unshift({
+        id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
         kind: "تعديل رصيد يدوي من الإدارة",
         network: "BEP20",
         amount: Math.abs(newCap - prevCap),
@@ -1496,6 +1524,7 @@
               if (user.depositStatus !== "معتمد") user.depositStatus = "بانتظار الاعتماد";
               user.ledger = user.ledger || [];
               user.ledger.unshift({
+                id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
                 kind: "إرفاق إثبات إيداع",
                 network: "BEP20",
                 amount: selectedPackageAmount,
@@ -1556,20 +1585,27 @@
               showToast("المبلغ يتجاوز الأرباح المتاحة");
               return;
             }
+            const ledgerId = "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
             user.profitsBalance = Number(user.profitsBalance || 0) - amt;
             user.ledger = user.ledger || [];
             user.ledger.unshift({
-              kind: "إرسال أرباح",
+              id: ledgerId,
+              kind: "طلب سحب أرباح",
               network: "BEP20",
               amount: amt,
-              status: "مكتمل",
+              status: "قيد السحب",
               time: new Date().toLocaleString("ar-SY")
             });
             if (!isPreviewMode) {
-              addNotification("send_request", `طلب إرسال ${formatMoney(amt)} من ${user.firstName} ${user.lastName} إلى محفظته المقفلة`, user.phone);
+              addNotification(
+                "send_request",
+                `طلب سحب أرباح (${formatMoney(amt)}) من ${user.firstName} ${user.lastName} إلى محفظته: ${user.recipientWallet}`,
+                user.phone,
+                { ledgerId, amount: amt }
+              );
               await saveState(true);
             }
-            showToast("تم تسجيل عملية الإرسال");
+            showToast("تم تسجيل طلب السحب وهو الآن قيد السحب لحين الإرسال إلى محفظتك");
             render();
           });
         }
@@ -1809,6 +1845,7 @@
                     <tr><td colspan="7" style="text-align:center; color:var(--muted);">لا يوجد مستخدمون مسجلون حالياً.</td></tr>
                   ` : publicUsers.map(u => {
                     const isDepositApproved = u.depositStatus === "معتمد" && u.walletUnlocked;
+                    const pendingWithdraw = hasPendingWithdrawal(u);
                     return `
                       <tr>
                         <td><strong>${u.firstName} ${u.patronymic} ${u.lastName}</strong></td>
@@ -1835,6 +1872,7 @@
                         <td>
                           <div>رأس المال: <strong>${formatMoney(u.capital)}</strong></div>
                           <div style="font-size:0.8rem; color:var(--muted);">الأرباح: ${formatMoney(u.profitsBalance)}</div>
+                          ${pendingWithdraw ? `<div style="margin-top:4px;"><span class="pill pill-warn">يوجد طلب سحب: قيد السحب</span></div>` : ""}
                         </td>
                         <td class="mono" style="font-size:0.8rem;">
                           ${u.recipientWallet ? `${u.recipientWallet} ${u.walletLocked ? "(مقفلة)" : ""}` : (u.walletUnlocked ? "مفتوحة للربط" : "مقفلة لحين الاعتماد")}
@@ -1844,6 +1882,7 @@
                             <button type="button" class="btn-success btn-sm" data-verify="${u.id}" ${u.verificationStatus === "موثق" ? "disabled" : ""}>${u.verificationStatus === "موثق" ? "موثق" : "توثيق"}</button>
                             <button type="button" class="btn-primary btn-sm" data-approve="${u.id}" ${isDepositApproved ? "disabled" : ""}>${isDepositApproved ? "الإيداع معتمد والمحفظة مفتوحة" : "اعتماد إيداع وفتح المحفظة"}</button>
                             <button type="button" class="btn-ghost btn-sm" data-edit-balance="${u.id}">تعديل الرصيد</button>
+                            ${pendingWithdraw ? `<button type="button" class="btn-success btn-sm" data-complete-withdraw="${u.id}">تأكيد الإرسال للمحفظة</button>` : ""}
                             ${u.walletLocked ? `<button type="button" class="btn-ghost btn-sm" data-unlock="${u.id}">إعادة فتح المحفظة</button>` : ""}
                           </div>
                         </td>
@@ -1880,6 +1919,7 @@
             u.walletUnlocked = true;
             u.ledger = u.ledger || [];
             u.ledger.unshift({
+              id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
               kind: "اعتماد الإيداع وفتح المحفظة",
               network: "BEP20",
               amount: 0,
@@ -1902,6 +1942,21 @@
             const u = state.users.find(x => x.id === btn.getAttribute("data-edit-balance"));
             if (!u) return;
             openBalanceEditModal(u);
+          };
+        });
+
+        body.querySelectorAll("[data-complete-withdraw]").forEach(btn => {
+          btn.onclick = async () => {
+            const u = state.users.find(x => x.id === btn.getAttribute("data-complete-withdraw"));
+            if (!u) return;
+            const done = await completePendingWithdrawal(u);
+            if (!done) {
+              showToast("لا توجد عمليات قيد السحب لهذا المستخدم");
+              return;
+            }
+            await saveState(true);
+            showToast("تم تأكيد الإرسال وتحويل حالة السحب إلى مكتمل");
+            render();
           };
         });
 
@@ -1931,12 +1986,15 @@
                 const canReply = Boolean(n.targetPhone);
                 const isOpen = openReplyNotifId === n.id;
                 const targetUser = canReply ? state.users.find(u => u.phone === n.targetPhone) : null;
+                const isWithdrawReq = n.type === "send_request" && targetUser && Array.isArray(targetUser.ledger) &&
+                  targetUser.ledger.some(item => item && item.status === "قيد السحب" && (!n.ledgerId || item.id === n.ledgerId));
                 return `
                   <div class="card-sub">
                     <div class="row-flex" style="justify-content:space-between;">
                       <strong>${n.message}</strong>
                       <div class="row-flex">
                         <span class="pill ${n.readByAdmin ? "pill-muted" : "pill-warn"}">${n.readByAdmin ? "مقروء" : "جديد"}</span>
+                        ${isWithdrawReq ? `<button type="button" class="btn-success btn-sm" data-send-withdraw-phone="${n.targetPhone}" data-send-withdraw-lid="${n.ledgerId || ""}">تأكيد إرسال السحب</button>` : ""}
                         ${canReply ? `<button type="button" class="btn-primary btn-sm" data-toggle-reply="${n.id}">${isOpen ? "إغلاق الرد" : "رد"}</button>` : ""}
                       </div>
                     </div>
@@ -1963,6 +2021,23 @@
           await saveState(true);
           render();
         };
+
+        body.querySelectorAll("[data-send-withdraw-phone]").forEach(btn => {
+          btn.onclick = async () => {
+            const phone = btn.getAttribute("data-send-withdraw-phone");
+            const lid = btn.getAttribute("data-send-withdraw-lid") || null;
+            const u = state.users.find(x => x.phone === phone);
+            if (!u) return;
+            const done = await completePendingWithdrawal(u, lid);
+            if (!done) {
+              showToast("تم إرسال هذا الطلب مسبقاً");
+              return;
+            }
+            await saveState(true);
+            showToast("تم إرسال الأرباح وتحديث حالة السحب إلى مكتمل");
+            render();
+          };
+        });
 
         body.querySelectorAll("[data-toggle-reply]").forEach(btn => {
           btn.onclick = () => {
@@ -2105,4 +2180,4 @@
     render();
   </script>
 </body>
-            </html>
+</html>
