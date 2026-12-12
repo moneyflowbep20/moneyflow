@@ -413,6 +413,21 @@
       color: var(--text-muted);
       margin-top: 8px;
     }
+
+    .wallet-display-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      font-size: 0.86rem;
+      word-break: break-all;
+    }
   </style>
 </head>
 <body>
@@ -458,7 +473,7 @@
             <button class="danger" onclick="resetDemoData()">إعادة ضبط البيانات</button>
           </div>
         </div>
-        <div class="grid-2">
+        <div class="grid-3">
           <div class="field">
             <label>رابط مصدر الحفظ السحابي المشترك (اختياري للمزامنة الخارجية عند توفر الإنترنت)</label>
             <input id="cloudEndpointInput" type="url" placeholder="https://example.com/moneyflow-sync" onchange="saveCloudEndpoint(this.value)" />
@@ -467,9 +482,13 @@
             <label>معرّف مسار تيليجرام لاستقبال صور التحقق (بدون فيديو)</label>
             <input id="telegramPathInput" type="text" placeholder="@MoneyFlowVerify" onchange="saveTelegramPath(this.value)" />
           </div>
+          <div class="field">
+            <label>عنوان / رابط محفظة الإيداع الخاصة بالإدارة (لنشاط الحساب وتكبير رأس المال)</label>
+            <input id="adminDepositWalletInput" type="text" placeholder="أدخل عنوان أو رابط محفظة الإيداع..." onchange="saveAdminDepositWallet(this.value)" />
+          </div>
         </div>
         <div class="note-box">
-          توزيع الأرباح ثابت: <strong>70% للمستثمر</strong> و<strong>30% للإدارة</strong>. عند اتصال المستثمر بالإنترنت يتم حفظ ومزامنة حالته ورصيده وطلباته؛ وفي حال ضعف الإنترنت أو انقطاعه قد يتأخر التحديث حتى عودة الاتصال.
+          توزيع الأرباح ثابت: <strong>70% للمستثمر</strong> و<strong>30% للإدارة</strong>. التحقق يقوم على أمرين: <strong>إثبات الشخص</strong> (التحقق من الهوية) و<strong>نشاط الحساب</strong> (إيداع المبلغ). عند اتصال المستثمر بالإنترنت يتم حفظ ومزامنة حالته ورصيده وطلباته؛ وفي حال ضعف الإنترنت أو انقطاعه قد يتأخر التحديث حتى عودة الاتصال.
         </div>
       </div>
 
@@ -493,10 +512,10 @@
             <input id="admAddProfit" type="number" min="0" step="0.01" placeholder="0" />
           </div>
           <div class="field">
-            <label>حالة التحقق (المرحلة 1 هوية+وجه ، المرحلة 2 إثبات BEP20)</label>
+            <label>حالة التحقق (1: إثبات الشخص بالهوية ، 2: نشاط الحساب بالإيداع)</label>
             <select id="admVerifiedStatus">
               <option value="unverified">غير موثق</option>
-              <option value="stage1">المرحلة 1 مكتملة (بانتظار إثبات BEP20)</option>
+              <option value="stage1">إثبات الشخص مكتمل (بانتظار نشاط الحساب بالإيداع)</option>
               <option value="verified">موثق ✓ (معتمد)</option>
             </select>
           </div>
@@ -514,6 +533,7 @@
               <tr>
                 <th>المستثمر</th>
                 <th>التحقق</th>
+                <th>محفظة الاستلام</th>
                 <th>رأس المال البدائي</th>
                 <th>أرباح المستثمر (70%)</th>
                 <th>حصة الإدارة (30%)</th>
@@ -537,6 +557,7 @@
                 <th>النوع</th>
                 <th>الشبكة</th>
                 <th>المبلغ ($)</th>
+                <th>محفظة / رابط الاستلام</th>
                 <th>الحالة</th>
                 <th>تحديث الحالة</th>
               </tr>
@@ -603,13 +624,41 @@
               <div id="balProfit" class="stat-value">$0.00</div>
             </div>
           </div>
-          <div id="balDistributionBox" class="note-box" style="margin-bottom: 16px;">
+
+          <div id="balDistributionBox" class="note-box" style="margin-bottom: 14px;">
             نسبة التوزيع المعتمدة: <strong>70% للمستثمر</strong> و<strong>30% للإدارة</strong>. الأداء الفعلي متغير وغير مضمون مسبقاً.
+          </div>
+
+          <div class="stat-box" style="margin-bottom: 16px;">
+            <div class="card-title"><span>ربط محفظة الاستلام للمستثمر</span></div>
+            <div class="grid-2">
+              <div class="field" style="margin-bottom: 0;">
+                <label>شبكة الاستلام</label>
+                <select id="payoutWalletNetwork" onchange="saveInvestorPayoutWallet()">
+                  <option value="BEP20">BEP20</option>
+                  <option value="TRC20">TRC20</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom: 0;">
+                <label>عنوان أو رابط محفظة الاستلام</label>
+                <div style="display: flex; gap: 8px;">
+                  <input id="payoutWalletAddressInput" type="text" placeholder="أدخل عنوان أو رابط محفظة الاستلام..." style="flex: 1;" onchange="saveInvestorPayoutWallet()" />
+                  <button class="primary" onclick="saveInvestorPayoutWallet(true)">ربط المحفظة</button>
+                </div>
+              </div>
+            </div>
+            <div id="payoutWalletStatus" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 8px;">
+              لم يتم ربط محفظة استلام بعد.
+            </div>
           </div>
 
           <div class="grid-2">
             <div class="stat-box">
               <div class="card-title"><span>تكبير رأس المال</span></div>
+              <div class="wallet-display-row">
+                <span><strong>محفظة الإيداع للإدارة:</strong> <span id="investorDepositWalletText">غير محددة بعد</span></span>
+                <button type="button" onclick="copyDepositWallet()">نسخ</button>
+              </div>
               <div class="field">
                 <label>شبكة الإيداع</label>
                 <select id="capNetwork">
@@ -652,6 +701,7 @@
                   <th>النوع</th>
                   <th>الشبكة</th>
                   <th>المبلغ ($)</th>
+                  <th>محفظة / رابط الاستلام</th>
                   <th>الحالة</th>
                 </tr>
               </thead>
@@ -664,7 +714,7 @@
       <div id="tab-profile" class="investor-tab hidden">
         <div class="card">
           <div class="card-title">
-            <span>الملف الشخصي والتحقق</span>
+            <span>الملف الشخصي والتحقق (إثبات الشخص ونشاط الحساب)</span>
           </div>
           <div style="margin-bottom: 14px; font-size: 1.05rem;">
             <strong id="profileName"></strong>
@@ -674,29 +724,33 @@
 
           <div class="grid-2">
             <div class="stat-box">
-              <div class="card-title"><span>المرحلة 1: صورة الهوية مع الوجه</span></div>
+              <div class="card-title"><span>المرحلة 1: إثبات الشخص (التحقق من الهوية)</span></div>
               <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">
-                التحقق بالصور فقط (بدون فيديو) عبر تيليجرام.
+                إرفاق صورة الهوية مع الوجه للتحقق من الهوية (بالصور فقط بدون فيديو) عبر تيليجرام.
               </p>
               <div class="field">
                 <label>إرفاق صورة الهوية مع الوجه</label>
                 <input id="stage1File" type="file" accept="image/*" onchange="handleStageUpload(1, this)" />
               </div>
               <div id="stage1Preview" style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 10px;">لم يتم إرفاق صورة بعد.</div>
-              <button onclick="openTelegramVerification(1)">إرسال المرحلة 1 عبر تيليجرام</button>
+              <button onclick="openTelegramVerification(1)">إرسال إثبات الهوية عبر تيليجرام</button>
             </div>
 
             <div class="stat-box">
-              <div class="card-title"><span>المرحلة 2: صورة إثبات الإيداع عبر BEP20</span></div>
+              <div class="card-title"><span>المرحلة 2: نشاط الحساب (إيداع المبلغ)</span></div>
               <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">
-                إرفاق صورة إثبات الإيداع عبر شبكة BEP20 (بدون فيديو) عبر تيليجرام.
+                إيداع المبلغ على محفظة الإدارة ثم إرفاق صورة إثبات الإيداع عبر BEP20 (بدون فيديو) لتفعيل نشاط الحساب عبر تيليجرام.
               </p>
+              <div class="wallet-display-row">
+                <span><strong>محفظة الإيداع:</strong> <span id="profileDepositWalletText">غير محددة بعد</span></span>
+                <button type="button" onclick="copyDepositWallet()">نسخ</button>
+              </div>
               <div class="field">
                 <label>إرفاق صورة إثبات الإيداع (BEP20)</label>
                 <input id="stage2File" type="file" accept="image/*" onchange="handleStageUpload(2, this)" />
               </div>
               <div id="stage2Preview" style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 10px;">لم يتم إرفاق صورة بعد.</div>
-              <button onclick="openTelegramVerification(2)">إرسال المرحلة 2 عبر تيليجرام</button>
+              <button onclick="openTelegramVerification(2)">إرسال إثبات الإيداع عبر تيليجرام</button>
             </div>
           </div>
 
@@ -751,6 +805,7 @@
     const DEFAULT_STATE = {
       cloudEndpoint: '',
       telegramHandle: 'MoneyFlowVerify',
+      adminDepositWallet: '',
       showDistributionDetails: true,
       previewAsOther: false,
       activeInvestorId: 'inv-1',
@@ -763,6 +818,8 @@
           investorProfit: 210,
           adminProfit: 90,
           verifiedStatus: 'verified',
+          payoutNetwork: 'BEP20',
+          payoutWallet: '',
           stage1ImageName: 'id-face-stage1.jpg',
           stage2ImageName: 'bep20-proof-stage2.jpg'
         },
@@ -774,6 +831,8 @@
           investorProfit: 0,
           adminProfit: 0,
           verifiedStatus: 'unverified',
+          payoutNetwork: 'BEP20',
+          payoutWallet: '',
           stage1ImageName: '',
           stage2ImageName: ''
         }
@@ -785,6 +844,7 @@
           type: 'تكبير رأس المال',
           network: 'BEP20',
           amount: 200,
+          walletAddress: 'محفظة الإدارة',
           status: 'معتمد'
         }
       ],
@@ -931,6 +991,44 @@
       saveState();
     }
 
+    function saveAdminDepositWallet(val) {
+      state.adminDepositWallet = val.trim();
+      saveState();
+      renderAll();
+      showToast('تم حفظ عنوان/رابط محفظة الإيداع الخاصة بالإدارة.');
+    }
+
+    function saveInvestorPayoutWallet(notify = false) {
+      const inv = getActiveInvestor();
+      if (!inv) return;
+      const netEl = document.getElementById('payoutWalletNetwork');
+      const addrEl = document.getElementById('payoutWalletAddressInput');
+      inv.payoutNetwork = netEl ? netEl.value : 'BEP20';
+      inv.payoutWallet = addrEl ? addrEl.value.trim() : '';
+      saveState();
+      renderAll();
+      if (notify) {
+        showToast(inv.payoutWallet ? 'تم ربط وحفظ محفظة الاستلام للمستثمر.' : 'تم تحديث بيانات محفظة الاستلام.');
+      }
+    }
+
+    function copyDepositWallet() {
+      const wallet = (state.adminDepositWallet || '').trim();
+      if (!wallet) {
+        showToast('لم يتم إدخال عنوان/رابط محفظة الإيداع من الإدارة بعد.');
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(wallet).then(() => {
+          showToast('تم نسخ عنوان/رابط محفظة الإيداع.');
+        }).catch(() => {
+          showToast('العنوان: ' + wallet);
+        });
+      } else {
+        showToast('العنوان: ' + wallet);
+      }
+    }
+
     function fillAdminFormFromActive() {
       const inv = getActiveInvestor();
       if (!inv) return;
@@ -963,6 +1061,8 @@
           investorProfit: 0,
           adminProfit: 0,
           verifiedStatus: 'unverified',
+          payoutNetwork: 'BEP20',
+          payoutWallet: '',
           stage1ImageName: '',
           stage2ImageName: ''
         };
@@ -1014,6 +1114,12 @@
         return;
       }
 
+      const linkedWallet = (inv.payoutWallet || '').trim();
+      if (!isCapital && !linkedWallet) {
+        showToast('يرجى أولاً ربط محفظة الاستلام الخاصة بك في خانة الرصيد قبل طلب سحب الأرباح.');
+        return;
+      }
+
       const duplicate = state.requests.find(r =>
         r.investorId === inv.id &&
         r.type === type &&
@@ -1038,6 +1144,7 @@
         type,
         network,
         amount: Number(amount.toFixed(2)),
+        walletAddress: isCapital ? (state.adminDepositWallet || 'محفظة الإيداع للإدارة') : linkedWallet,
         status: isCapital ? 'بانتظار الإثبات' : 'قيد المراجعة'
       };
 
@@ -1092,8 +1199,8 @@
       const inv = getActiveInvestor();
       const handle = state.telegramHandle || 'MoneyFlowVerify';
       const stageDesc = stage === 1
-        ? 'المرحلة 1: صورة الهوية مع الوجه (بدون فيديو)'
-        : 'المرحلة 2: صورة إثبات الإيداع عبر BEP20 (بدون فيديو)';
+        ? 'المرحلة 1: إثبات الشخص عبر صورة الهوية مع الوجه (بدون فيديو)'
+        : 'المرحلة 2: نشاط الحساب عبر إيداع المبلغ وإرفاق صورة إثبات الإيداع عبر BEP20 (بدون فيديو)';
 
       const banner = document.getElementById('telegramRedirectBanner');
       banner.classList.remove('hidden');
@@ -1161,6 +1268,7 @@
 
       document.getElementById('cloudEndpointInput').value = state.cloudEndpoint || '';
       document.getElementById('telegramPathInput').value = state.telegramHandle || 'MoneyFlowVerify';
+      document.getElementById('adminDepositWalletInput').value = state.adminDepositWallet || '';
 
       const isAdminView = currentRoleView === 'admin' && !state.previewAsOther;
       document.getElementById('adminPanel').classList.toggle('hidden', !isAdminView);
@@ -1189,6 +1297,16 @@
       document.getElementById('balBase').textContent = formatMoney(inv.baseCapital);
       document.getElementById('balProfit').textContent = formatMoney(inv.investorProfit);
 
+      document.getElementById('payoutWalletNetwork').value = inv.payoutNetwork || 'BEP20';
+      document.getElementById('payoutWalletAddressInput').value = inv.payoutWallet || '';
+      document.getElementById('payoutWalletStatus').textContent = inv.payoutWallet
+        ? `المحفظة المرتبطة (${escapeHtml(inv.payoutNetwork || 'BEP20')}): ${escapeHtml(inv.payoutWallet)}`
+        : 'لم يتم ربط محفظة استلام بعد.';
+
+      const depositWalletDisplay = (state.adminDepositWallet || '').trim() || 'غير محددة بعد';
+      document.getElementById('investorDepositWalletText').textContent = depositWalletDisplay;
+      document.getElementById('profileDepositWalletText').textContent = depositWalletDisplay;
+
       const showDist = Boolean(state.showDistributionDetails);
       document.getElementById('homeDistributionBox').classList.toggle('hidden', !showDist);
       document.getElementById('balDistributionBox').classList.toggle('hidden', !showDist);
@@ -1197,10 +1315,10 @@
       document.getElementById('profileVerifiedSlot').innerHTML = badgeHtml;
       document.getElementById('profileContact').textContent = inv.contact;
       document.getElementById('stage1Preview').textContent = inv.stage1ImageName
-        ? 'الصورة المرفقة للمرحلة 1: ' + inv.stage1ImageName
+        ? 'الصورة المرفقة لإثبات الشخص (الهوية): ' + inv.stage1ImageName
         : 'لم يتم إرفاق صورة بعد.';
       document.getElementById('stage2Preview').textContent = inv.stage2ImageName
-        ? 'الصورة المرفقة للمرحلة 2: ' + inv.stage2ImageName
+        ? 'الصورة المرفقة لنشاط الحساب (إثبات الإيداع BEP20): ' + inv.stage2ImageName
         : 'لم يتم إرفاق صورة بعد.';
 
       const myReqs = state.requests.filter(r => r.investorId === inv.id);
@@ -1211,17 +1329,20 @@
             <td>${escapeHtml(r.type)}</td>
             <td>${escapeHtml(r.network)}</td>
             <td>${formatMoney(r.amount)}</td>
+            <td>${escapeHtml(r.walletAddress || '—')}</td>
             <td><span class="status-pill ${statusClass(r.status)}">${escapeHtml(r.status)}</span></td>
           </tr>
         `).join('')
-        : `<tr><td colspan="5" style="color: var(--text-muted);">لا توجد طلبات مسجلة حالياً.</td></tr>`;
+        : `<tr><td colspan="6" style="color: var(--text-muted);">لا توجد طلبات مسجلة حالياً.</td></tr>`;
 
       document.getElementById('adminInvestorsBody').innerHTML = state.investors.map(i => {
         const tot = Number((i.baseCapital + i.investorProfit).toFixed(2));
+        const walletLabel = i.payoutWallet ? `${escapeHtml(i.payoutNetwork || 'BEP20')}: ${escapeHtml(i.payoutWallet)}` : 'غير مرتبطة';
         return `
           <tr>
             <td><strong>${escapeHtml(i.name)}</strong></td>
             <td>${i.verifiedStatus === 'verified' ? '<span class="verified-badge">موثق ✓</span>' : '<span class="unverified-tag">بانتظار الاعتماد</span>'}</td>
+            <td>${walletLabel}</td>
             <td>${formatMoney(i.baseCapital)}</td>
             <td>${formatMoney(i.investorProfit)}</td>
             <td>${formatMoney(i.adminProfit)}</td>
@@ -1244,6 +1365,7 @@
                 <td>${escapeHtml(r.type)}</td>
                 <td>${escapeHtml(r.network)}</td>
                 <td>${formatMoney(r.amount)}</td>
+                <td>${escapeHtml(r.walletAddress || '—')}</td>
                 <td><span class="status-pill ${statusClass(r.status)}">${escapeHtml(r.status)}</span></td>
                 <td>
                   <select onchange="updateRequestStatus('${r.id}', this.value)">
@@ -1256,7 +1378,7 @@
               </tr>
             `;
           }).join('')
-        : `<tr><td colspan="7" style="color: var(--text-muted);">لا توجد طلبات حتى الآن.</td></tr>`;
+        : `<tr><td colspan="8" style="color: var(--text-muted);">لا توجد طلبات حتى الآن.</td></tr>`;
 
       renderChats();
       switchInvestorTab(currentInvestorTab);
