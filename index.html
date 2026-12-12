@@ -1751,7 +1751,7 @@
                       <td><strong>${item.kind}</strong></td>
                       <td class="mono">${item.network || "BEP20"}</td>
                       <td>${formatMoney(item.amount)}</td>
-                      <td><span class="pill ${item.status === "معتمد" || item.status === "مكتمل" ? "pill-ok" : "pill-warn"}">${item.status}</span></td>
+                      <td><span class="pill ${item.status === "معتمد" || item.status === "مكتمل" || item.status === "موزّع" ? "pill-ok" : "pill-warn"}">${item.status}</span></td>
                       <td>${item.time}</td>
                     </tr>
                   `).join("")}
@@ -2091,7 +2091,7 @@
         body.innerHTML = `
           <div class="card">
             <h3>توزيع الأرباح (70% للمستثمرين / 30% للإدارة)</h3>
-            <p>إجمالي رأس المال المعتمد حالياً: <strong>${formatMoney(totalCap)}</strong> — تُقسّم حصة المستثمرين (70%) تلقائياً بحسب نسبة رأس المال.</p>
+            <p>إجمالي رأس المال المعتمد حالياً: <strong>${formatMoney(totalCap)}</strong> — تُقسّم حصة المستثمرين (70%) تلقائياً بحسب نسبة رأس المال وتُدرج في سجل المستثمر كـ <strong>استلام أرباح</strong>.</p>
 
             <div class="card-sub">
               <label style="margin:0; display:flex; align-items:center; gap:8px; cursor:pointer;">
@@ -2122,6 +2122,7 @@
             const amount = Number(document.getElementById("profitAmount").value);
             if (isNaN(amount) || amount <= 0 || totalCap <= 0) return;
 
+            const nowStr = new Date().toLocaleString("ar-SY");
             const investorsPool = amount * INVESTOR_PROFIT_RATIO;
             const adminPool = amount * ADMIN_PROFIT_RATIO;
             const shares = [];
@@ -2131,6 +2132,17 @@
               const pct = (cap / totalCap) * 100;
               const userProfit = (cap / totalCap) * investorsPool;
               u.profitsBalance = Number(u.profitsBalance || 0) + userProfit;
+              if (userProfit > 0) {
+                u.ledger = Array.isArray(u.ledger) ? u.ledger : [];
+                u.ledger.unshift({
+                  id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+                  kind: "استلام أرباح",
+                  network: "BEP20",
+                  amount: userProfit,
+                  status: "موزّع",
+                  time: nowStr
+                });
+              }
               shares.push({ phone: u.phone, sharePercent: pct, amount: userProfit });
             });
 
@@ -2139,12 +2151,12 @@
               totalAmount: amount,
               investorsAmount: investorsPool,
               adminAmount: adminPool,
-              createdAt: new Date().toLocaleString("ar-SY"),
+              createdAt: nowStr,
               shares
             });
 
             await saveState(true);
-            showToast(`تم توزيع ${formatMoney(amount)} (70% للمستثمرين و30% للإدارة)`);
+            showToast(`تم توزيع ${formatMoney(amount)} وتسجيل «استلام أرباح» في سجل المستثمرين`);
             render();
           });
         }
