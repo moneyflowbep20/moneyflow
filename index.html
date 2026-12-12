@@ -6,17 +6,17 @@
   <title>MoneyFlow — منصة الاستثمار</title>
   <style>
     :root {
-      --bg: #0b0f17;
-      --card: #131a26;
-      --card-2: #182232;
+      --bg: #080c14;
+      --card: #111826;
+      --card-2: #172133;
       --text: #f3f6fb;
       --muted: #94a3b8;
       --accent: #eab308;
       --ok: #10b981;
       --warn: #f59e0b;
       --err: #ef4444;
-      --border: rgba(255, 255, 255, 0.09);
-      --radius: 14px;
+      --border: rgba(255, 255, 255, 0.08);
+      --radius: 16px;
     }
 
     * {
@@ -31,17 +31,12 @@
       color: var(--text);
       min-height: 100vh;
       line-height: 1.55;
-      padding-bottom: 40px;
-    }
-
-    .container {
-      max-width: 920px;
-      margin: 0 auto;
-      padding: 16px;
+      padding-bottom: 84px;
     }
 
     header {
-      background: var(--card);
+      background: rgba(17, 24, 38, 0.94);
+      backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
@@ -49,7 +44,7 @@
     }
 
     .header-inner {
-      max-width: 920px;
+      max-width: 940px;
       margin: 0 auto;
       padding: 12px 16px;
       display: flex;
@@ -70,10 +65,10 @@
     .brand-badge {
       width: 38px;
       height: 38px;
-      border-radius: 10px;
+      border-radius: 12px;
       background: linear-gradient(135deg, var(--accent), #f97316);
-      color: #0b0f17;
-      font-weight: 800;
+      color: #080c14;
+      font-weight: 900;
       display: grid;
       place-items: center;
       font-size: 1.05rem;
@@ -82,7 +77,6 @@
     .brand-title {
       font-size: 1.15rem;
       font-weight: 800;
-      letter-spacing: 0.3px;
     }
 
     .header-actions {
@@ -92,36 +86,65 @@
       flex-wrap: wrap;
     }
 
+    .container {
+      max-width: 940px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .card-sub {
       background: var(--card-2);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px;
+      padding: 13px;
       margin-top: 10px;
     }
 
     h1, h2, h3 {
       font-weight: 700;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     p {
       color: var(--muted);
-      font-size: 0.94rem;
+      font-size: 0.93rem;
+    }
+
+    .hero-balance {
+      text-align: center;
+      padding: 18px 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-top: 12px;
+    }
+
+    .hero-amount {
+      font-size: 2rem;
+      font-weight: 900;
+      margin-top: 4px;
+      color: var(--text);
     }
 
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
     }
 
     .grid-4 {
@@ -134,24 +157,23 @@
       background: var(--card-2);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px;
+      padding: 13px;
     }
 
     .stat-label {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
     }
 
     .stat-val {
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 800;
       margin-top: 4px;
-      color: var(--text);
     }
 
     label {
       display: block;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       color: #cbd5e1;
       margin-bottom: 6px;
       margin-top: 10px;
@@ -162,9 +184,9 @@
       padding: 11px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: #0d131d;
+      background: #0b101a;
       color: var(--text);
-      font-size: 0.95rem;
+      font-size: 0.94rem;
     }
 
     input:focus, select:focus, textarea:focus {
@@ -173,17 +195,12 @@
     }
 
     button {
-      padding: 10px 15px;
+      padding: 10px 14px;
       border-radius: 10px;
       border: none;
       font-weight: 700;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       cursor: pointer;
-      transition: opacity 0.15s ease;
-    }
-
-    button:hover {
-      opacity: 0.92;
     }
 
     button:disabled {
@@ -191,32 +208,11 @@
       cursor: not-allowed;
     }
 
-    .btn-primary {
-      background: var(--accent);
-      color: #0b0f17;
-    }
-
-    .btn-success {
-      background: var(--ok);
-      color: #062218;
-    }
-
-    .btn-ghost {
-      background: var(--card-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.16);
-      color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.35);
-    }
-
-    .btn-sm {
-      padding: 7px 11px;
-      font-size: 0.83rem;
-    }
+    .btn-primary { background: var(--accent); color: #080c14; }
+    .btn-success { background: var(--ok); color: #052016; }
+    .btn-ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .btn-sm { padding: 7px 11px; font-size: 0.82rem; }
 
     .alert {
       padding: 11px 13px;
@@ -225,23 +221,9 @@
       margin-top: 10px;
     }
 
-    .alert-warn {
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      color: #fde68a;
-    }
-
-    .alert-ok {
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #a7f3d0;
-    }
-
-    .alert-err {
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      color: #fecaca;
-    }
+    .alert-warn { background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35); color: #fde68a; }
+    .alert-ok { background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35); color: #a7f3d0; }
+    .alert-err { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.35); color: #fecaca; }
 
     .pill {
       display: inline-block;
@@ -270,7 +252,7 @@
 
     .tab-btn.active {
       background: var(--accent);
-      color: #0b0f17;
+      color: #080c14;
       border-color: var(--accent);
     }
 
@@ -282,7 +264,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.88rem;
+      font-size: 0.87rem;
     }
 
     th, td {
@@ -294,13 +276,12 @@
 
     th {
       color: var(--muted);
-      font-weight: 700;
       background: var(--card-2);
     }
 
     .proof-thumb {
-      width: 54px;
-      height: 54px;
+      width: 52px;
+      height: 52px;
       object-fit: cover;
       border-radius: 8px;
       border: 1px solid var(--border);
@@ -314,7 +295,7 @@
       flex-direction: column;
       gap: 8px;
       padding: 10px;
-      background: #0d131d;
+      background: #0b101a;
       border: 1px solid var(--border);
       border-radius: 10px;
       margin-top: 10px;
@@ -327,16 +308,33 @@
       font-size: 0.88rem;
     }
 
-    .msg-user {
-      background: rgba(234, 179, 8, 0.16);
-      border: 1px solid rgba(234, 179, 8, 0.3);
-      align-self: flex-start;
+    .msg-user { background: rgba(234, 179, 8, 0.16); border: 1px solid rgba(234, 179, 8, 0.3); align-self: flex-start; }
+    .msg-admin { background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.3); align-self: flex-end; }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(17, 24, 38, 0.96);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 6px;
+      z-index: 25;
     }
 
-    .msg-admin {
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      align-self: flex-end;
+    .nav-item {
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.8rem;
+      padding: 6px 10px;
+      border-radius: 10px;
+    }
+
+    .nav-item.active {
+      color: var(--accent);
+      background: rgba(234, 179, 8, 0.1);
     }
 
     .modal-backdrop {
@@ -350,9 +348,7 @@
       z-index: 60;
     }
 
-    .modal-backdrop.open {
-      display: flex;
-    }
+    .modal-backdrop.open { display: flex; }
 
     .modal {
       background: var(--card);
@@ -363,12 +359,7 @@
       max-width: 420px;
     }
 
-    .row-flex {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
+    .row-flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
     .mono {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -379,7 +370,7 @@
 
     .toast {
       position: fixed;
-      bottom: 18px;
+      bottom: 74px;
       left: 50%;
       transform: translateX(-50%);
       background: #1e293b;
@@ -392,9 +383,7 @@
       display: none;
     }
 
-    .toast.show {
-      display: block;
-    }
+    .toast.show { display: block; }
   </style>
 </head>
 <body>
@@ -404,12 +393,12 @@
         <div class="brand-badge">MF</div>
         <div class="brand-title">MoneyFlow</div>
       </div>
-
       <div class="header-actions" id="headerActions"></div>
     </div>
   </header>
 
   <main class="container" id="appRoot"></main>
+  <nav class="bottom-nav" id="bottomNav" style="display:none;"></nav>
 
   <!-- نافذة الدخول السري للإدارة (فارغة دائماً عند الفتح) -->
   <div class="modal-backdrop" id="adminSecretModal">
@@ -446,13 +435,13 @@
 
   <script>
     // =========================================================================
-    // إعدادات المنصة والربط السحابي (BEP20 حصراً)
+    // إعدادات المنصة والربط السحابي (BEP20 حصراً - بدون بيانات وهمية)
     // =========================================================================
     const ADMIN_PHONE = "0991549340";
     const ADMIN_SECRET = "M1998jokr";
     const TELEGRAM_HANDLE = "MoneyFlow2o";
     const TELEGRAM_URL = "https://t.me/MoneyFlow2o";
-    const STORAGE_KEY = "moneyflow_platform_v3";
+    const STORAGE_KEY = "moneyflow_platform_final_v1";
 
     const CLOUD_SYNC_CONFIG = {
       enabled: false,
@@ -462,7 +451,7 @@
 
     const defaultState = {
       network: "BEP20",
-      adminWalletBEP20: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
+      adminWalletBEP20: "",
       session: {
         currentPhone: null,
         isAdminLoggedIn: false,
@@ -473,35 +462,9 @@
       profitDistributions: []
     };
 
-    // جلسة معاينة مؤقتة للمدير فقط عند تفعيل "عرض كما يظهر للآخرين" (لا تُضاف لقاعدة المستخدمين)
-    let adminPreviewInvestor = {
-      id: "admin_preview_session",
-      firstName: "معاينة",
-      patronymic: "وضع",
-      lastName: "المستثمر",
-      phone: ADMIN_PHONE,
-      verificationStatus: "موثق",
-      depositStatus: "معتمد",
-      depositProofDataUrl: "",
-      depositProofName: "",
-      capital: 1000,
-      profitsBalance: 120,
-      recipientWallet: "",
-      walletUnlocked: true,
-      walletLocked: false,
-      isPreviewOnly: true,
-      messages: [
-        {
-          sender: "admin",
-          text: "أنت الآن في وضع «عرض كما يظهر للآخرين» بواجهة مستثمر تجريبية. هذا الحساب مستثنى من سجل المستخدمين وعداد المنصة.",
-          time: new Date().toLocaleString("ar-SY")
-        }
-      ]
-    };
-
     let state = loadLocalState();
-    let activeUserTab = "overview";
-    let activeAdminTab = "users";
+    let activeUserNav = "home"; // home | operations | chat | profile
+    let activeAdminTab = "users"; // users | notifications | profits | settings
     let logoTapCount = 0;
     let logoTapTimer = null;
 
@@ -568,19 +531,12 @@
     }
 
     function getUserSharePercent(user) {
-      if (user && user.isPreviewOnly) {
-        const totalWithPreview = getTotalCapital() + Number(user.capital || 0);
-        return totalWithPreview > 0 ? (Number(user.capital || 0) / totalWithPreview) * 100 : 0;
-      }
       const total = getTotalCapital();
       if (total <= 0) return 0;
       return (Number(user.capital || 0) / total) * 100;
     }
 
     function getCurrentUser() {
-      if (state.session.isAdminLoggedIn && state.session.viewAsOthers) {
-        return adminPreviewInvestor;
-      }
       if (!state.session.currentPhone || state.session.currentPhone === ADMIN_PHONE) return null;
       return state.users.find(u => u.phone === state.session.currentPhone) || null;
     }
@@ -614,13 +570,12 @@
     }
 
     // =========================================================================
-    // إيماءة الضغط 3 مرات على الشعار للوصول السري للإدارة
+    // إيماءة الضغط 3 مرات على الشعار للدخول السري للإدارة
     // =========================================================================
     document.getElementById("brandSecretTrigger").addEventListener("click", () => {
       logoTapCount += 1;
       clearTimeout(logoTapTimer);
       logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 1200);
-
       if (logoTapCount >= 3) {
         logoTapCount = 0;
         openSecretModalEmpty();
@@ -657,23 +612,34 @@
     });
 
     // =========================================================================
-    // الرندر الرئيسي للواجهة
+    // الرندر الرئيسي
     // =========================================================================
     function render() {
       renderHeader();
       const root = document.getElementById("appRoot");
+      const nav = document.getElementById("bottomNav");
       const isAdminActive = state.session.isAdminLoggedIn && !state.session.viewAsOthers;
 
       if (isAdminActive) {
+        nav.style.display = "none";
         renderAdminDashboard(root);
+        return;
+      }
+
+      if (state.session.isAdminLoggedIn && state.session.viewAsOthers) {
+        nav.style.display = "none";
+        renderAuthScreen(root, true);
         return;
       }
 
       const currentUser = getCurrentUser();
       if (!currentUser) {
-        renderAuthScreen(root);
+        nav.style.display = "none";
+        renderAuthScreen(root, false);
       } else {
-        renderInvestorDashboard(root, currentUser);
+        nav.style.display = "flex";
+        renderBottomNav(nav);
+        renderInvestorScreen(root, currentUser);
       }
     }
 
@@ -684,140 +650,168 @@
       const isAdminActive = state.session.isAdminLoggedIn && !state.session.viewAsOthers;
 
       if (state.session.isAdminLoggedIn) {
-        const viewToggleBtn = document.createElement("button");
-        viewToggleBtn.className = "btn-ghost btn-sm";
-        viewToggleBtn.textContent = isAdminActive ? "عرض كما يظهر للآخرين" : "العودة لصفحة الإدارة";
-        viewToggleBtn.onclick = async () => {
+        const viewBtn = document.createElement("button");
+        viewBtn.className = "btn-ghost btn-sm";
+        viewBtn.textContent = isAdminActive ? "عرض كما يظهر للآخرين" : "العودة لصفحة الإدارة";
+        viewBtn.onclick = async () => {
           state.session.viewAsOthers = !state.session.viewAsOthers;
           await saveState();
           render();
         };
-        actions.appendChild(viewToggleBtn);
+        actions.appendChild(viewBtn);
 
-        const exitAdminBtn = document.createElement("button");
-        exitAdminBtn.className = "btn-danger btn-sm";
-        exitAdminBtn.textContent = "خروج من الإدارة";
-        exitAdminBtn.onclick = async () => {
+        const exitBtn = document.createElement("button");
+        exitBtn.className = "btn-danger btn-sm";
+        exitBtn.textContent = "خروج من الإدارة";
+        exitBtn.onclick = async () => {
           state.session.isAdminLoggedIn = false;
           state.session.viewAsOthers = false;
           await saveState();
           render();
         };
-        actions.appendChild(exitAdminBtn);
+        actions.appendChild(exitBtn);
       }
 
       const currentUser = getCurrentUser();
       if (currentUser && !state.session.isAdminLoggedIn) {
-        const userBadge = document.createElement("span");
-        userBadge.className = "pill pill-muted";
-        userBadge.textContent = `${currentUser.firstName} ${currentUser.lastName}`;
-        actions.appendChild(userBadge);
+        const badge = document.createElement("span");
+        badge.className = "pill pill-muted";
+        badge.textContent = `${currentUser.firstName} ${currentUser.lastName}`;
+        actions.appendChild(badge);
 
-        const logoutBtn = document.createElement("button");
-        logoutBtn.className = "btn-ghost btn-sm";
-        logoutBtn.textContent = "تسجيل الخروج";
-        logoutBtn.onclick = async () => {
+        const outBtn = document.createElement("button");
+        outBtn.className = "btn-ghost btn-sm";
+        outBtn.textContent = "تسجيل الخروج";
+        outBtn.onclick = async () => {
           state.session.currentPhone = null;
           await saveState();
           render();
         };
-        actions.appendChild(logoutBtn);
+        actions.appendChild(outBtn);
       }
     }
 
+    function renderBottomNav(nav) {
+      const items = [
+        { id: "home", label: "الرئيسية" },
+        { id: "operations", label: "العمليات" },
+        { id: "chat", label: "الدعم" },
+        { id: "profile", label: "الملف" }
+      ];
+      nav.innerHTML = items.map(it => `
+        <button type="button" class="nav-item ${activeUserNav === it.id ? "active" : ""}" data-nav="${it.id}">${it.label}</button>
+      `).join("");
+
+      nav.querySelectorAll("[data-nav]").forEach(btn => {
+        btn.onclick = () => {
+          activeUserNav = btn.getAttribute("data-nav");
+          render();
+        };
+      });
+    }
+
     // =========================================================================
-    // شاشة تسجيل الدخول وإنشاء حساب جديد (للمستثمرين فقط)
+    // شاشة الدخول وإنشاء حساب جديد
     // =========================================================================
-    function renderAuthScreen(root) {
+    function renderAuthScreen(root, isAdminPreview) {
       root.innerHTML = `
+        ${isAdminPreview ? `
+          <div class="alert alert-warn" style="margin-bottom:14px;">
+            وضع <strong>«عرض كما يظهر للآخرين»</strong>: صفحة الإدارة مخفية، وحساب الإدارة مستثنى من «أنشئ حساباً» ومن عدّاد المستخدمين.
+          </div>
+        ` : ""}
+
         <div class="card">
           <h1>مرحباً بك في MoneyFlow</h1>
-          <p>سجّل دخولك للوصول إلى حسابك، أو أنشئ حساباً جديداً للبدء.</p>
+          <p>سجّل دخولك أو أنشئ حساباً جديداً للبدء. الشبكة المعتمدة للمنصة هي <strong>BEP20</strong> حصراً.</p>
 
           <div class="tabs" style="margin-top:14px;">
-            <button type="button" class="tab-btn active" id="showLoginTab">تسجيل الدخول</button>
-            <button type="button" class="tab-btn" id="showRegisterTab">أنشئ حساباً</button>
+            <button type="button" class="tab-btn active" id="tabLogin">تسجيل الدخول</button>
+            <button type="button" class="tab-btn" id="tabRegister">أنشئ حساباً</button>
           </div>
 
-          <div id="loginPanel">
+          <div id="panelLogin">
             <form id="loginForm">
               <label for="loginPhone">رقم الهاتف</label>
-              <input type="tel" id="loginPhone" class="mono" placeholder="09xxxxxxxx" required />
-              <div id="loginMsg" class="alert alert-err" style="display:none;"></div>
+              <input type="tel" id="loginPhone" class="mono" required />
+              <div id="loginErr" class="alert alert-err" style="display:none;"></div>
               <button type="submit" class="btn-primary" style="margin-top:14px;">دخول</button>
             </form>
           </div>
 
-          <div id="registerPanel" style="display:none;">
+          <div id="panelRegister" style="display:none;">
             <div class="alert alert-warn">
-              تنبيه مهم: يجب أن يكون الاسم مطابِقاً للهوية الرسمية لتسهيل عملية التحقق واعتماد الحساب.
+              تنبيه: يجب أن يكون الاسم مطابِقاً للهوية الرسمية.
             </div>
             <form id="registerForm">
               <div class="grid-2">
                 <div>
                   <label for="regFirstName">الاسم</label>
-                  <input type="text" id="regFirstName" required placeholder="الاسم الأول" />
+                  <input type="text" id="regFirstName" required />
                 </div>
                 <div>
                   <label for="regPatronymic">الكنية</label>
-                  <input type="text" id="regPatronymic" required placeholder="اسم الأب / الكنية" />
+                  <input type="text" id="regPatronymic" required />
                 </div>
                 <div>
                   <label for="regLastName">اللقب</label>
-                  <input type="text" id="regLastName" required placeholder="اللقب / العائلة" />
+                  <input type="text" id="regLastName" required />
                 </div>
                 <div>
                   <label for="regPhone">رقم الهاتف</label>
-                  <input type="tel" id="regPhone" class="mono" required placeholder="09xxxxxxxx" />
+                  <input type="tel" id="regPhone" class="mono" required />
                 </div>
               </div>
-              <div id="regMsg" class="alert alert-err" style="display:none;"></div>
+              <div id="regErr" class="alert alert-err" style="display:none;"></div>
               <button type="submit" class="btn-primary" style="margin-top:14px;">إتمام إنشاء الحساب</button>
             </form>
           </div>
         </div>
       `;
 
-      const loginTab = document.getElementById("showLoginTab");
-      const regTab = document.getElementById("showRegisterTab");
-      const loginPanel = document.getElementById("loginPanel");
-      const regPanel = document.getElementById("registerPanel");
+      const tabLogin = document.getElementById("tabLogin");
+      const tabReg = document.getElementById("tabRegister");
+      const panelLogin = document.getElementById("panelLogin");
+      const panelReg = document.getElementById("panelRegister");
 
-      loginTab.onclick = () => {
-        loginTab.classList.add("active");
-        regTab.classList.remove("active");
-        loginPanel.style.display = "block";
-        regPanel.style.display = "none";
+      tabLogin.onclick = () => {
+        tabLogin.classList.add("active");
+        tabReg.classList.remove("active");
+        panelLogin.style.display = "block";
+        panelReg.style.display = "none";
       };
 
-      regTab.onclick = () => {
-        regTab.classList.add("active");
-        loginTab.classList.remove("active");
-        regPanel.style.display = "block";
-        loginPanel.style.display = "none";
+      tabReg.onclick = () => {
+        tabReg.classList.add("active");
+        tabLogin.classList.remove("active");
+        panelReg.style.display = "block";
+        panelLogin.style.display = "none";
       };
 
       document.getElementById("loginForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         const phone = document.getElementById("loginPhone").value.trim();
-        const msgBox = document.getElementById("loginMsg");
+        const errBox = document.getElementById("loginErr");
 
         if (phone === ADMIN_PHONE) {
-          msgBox.textContent = "هذا الرقم غير متاح في تسجيل دخول المستثمرين.";
-          msgBox.style.display = "block";
+          errBox.textContent = "هذا الرقم غير متاح في تسجيل دخول المستثمرين.";
+          errBox.style.display = "block";
           return;
         }
 
         const found = state.users.find(u => u.phone === phone);
         if (!found) {
-          msgBox.textContent = "لا يوجد حساب مسجل بهذا الرقم. يمكنك استخدام خيار «أنشئ حساباً».";
-          msgBox.style.display = "block";
+          errBox.textContent = "لا يوجد حساب بهذا الرقم. اختر «أنشئ حساباً» لإنشاء حساب جديد.";
+          errBox.style.display = "block";
           return;
         }
 
         state.session.currentPhone = found.phone;
+        state.session.isAdminLoggedIn = false;
+        state.session.viewAsOthers = false;
+        activeUserNav = "home";
         await saveState();
-        showToast("تم تسجيل الدخول بنجاح");
+        showToast("تم تسجيل الدخول");
         render();
       });
 
@@ -827,17 +821,17 @@
         const patronymic = document.getElementById("regPatronymic").value.trim();
         const lastName = document.getElementById("regLastName").value.trim();
         const phone = document.getElementById("regPhone").value.trim();
-        const msgBox = document.getElementById("regMsg");
+        const errBox = document.getElementById("regErr");
 
         if (phone === ADMIN_PHONE) {
-          msgBox.textContent = "لا يمكن إنشاء حساب مستثمر بهذا الرقم.";
-          msgBox.style.display = "block";
+          errBox.textContent = "حساب الإدارة مستثنى من إنشاء حساب مستثمر.";
+          errBox.style.display = "block";
           return;
         }
 
         if (state.users.some(u => u.phone === phone)) {
-          msgBox.textContent = "هذا الرقم مسجل مسبقاً. يرجى تسجيل الدخول.";
-          msgBox.style.display = "block";
+          errBox.textContent = "هذا الرقم مسجل مسبقاً.";
+          errBox.style.display = "block";
           return;
         }
 
@@ -860,7 +854,7 @@
           messages: [
             {
               sender: "admin",
-              text: "أهلاً بك في MoneyFlow. يمكنك التواصل هنا بخصوص التحقق أو إرفاق صورة إثبات الإيداع على شبكة BEP20.",
+              text: "أهلاً بك في MoneyFlow. يمكنك إرفاق صورة إثبات الإيداع على شبكة BEP20 والتواصل هنا لطلب التحقق.",
               time: new Date().toLocaleString("ar-SY")
             }
           ]
@@ -868,6 +862,9 @@
 
         state.users.push(newUser);
         state.session.currentPhone = newUser.phone;
+        state.session.isAdminLoggedIn = false;
+        state.session.viewAsOthers = false;
+        activeUserNav = "home";
         addNotification("new_account", `حساب جديد: ${firstName} ${patronymic} ${lastName} (${phone})`, phone);
         await saveState();
         showToast("تم إنشاء الحساب وفتح المزايا العامة");
@@ -876,264 +873,50 @@
     }
 
     // =========================================================================
-    // صفحة المستثمر (تعمل أيضاً كمعاينة للمدير في وضع "عرض كما يظهر للآخرين")
+    // واجهة المستثمر
     // =========================================================================
-    function renderInvestorDashboard(root, user) {
-      const sharePercent = getUserSharePercent(user);
-      const isPreviewMode = Boolean(user.isPreviewOnly);
+    function renderInvestorScreen(root, user) {
+      const sharePct = getUserSharePercent(user);
 
-      root.innerHTML = `
-        ${isPreviewMode ? `
-          <div class="alert alert-warn" style="margin-bottom:14px;">
-            أنت الآن في وضع <strong>«عرض كما يظهر للآخرين»</strong> بواجهة مستثمر — حساب الإدارة مستثنى من سجل المستخدمين ومن إنشاء حساب.
-          </div>
-        ` : ""}
-
-        <div class="card">
-          <div class="row-flex" style="justify-content:space-between;">
-            <div>
-              <h2>${user.firstName} ${user.patronymic} ${user.lastName}</h2>
-              <p class="mono">${user.phone}</p>
-            </div>
-            <div class="row-flex">
-              <span class="pill ${user.verificationStatus === "موثق" ? "pill-ok" : "pill-warn"}">التحقق: ${user.verificationStatus}</span>
-              <span class="pill ${user.depositStatus === "معتمد" ? "pill-ok" : "pill-muted"}">الإيداع: ${user.depositStatus}</span>
-            </div>
-          </div>
-
-          <div class="grid-4" style="margin-top:14px;">
-            <div class="stat">
-              <div class="stat-label">رأس المال المعتمد</div>
-              <div class="stat-val">${formatMoney(user.capital)}</div>
-            </div>
-            <div class="stat">
-              <div class="stat-label">الأرباح الموزّعة</div>
-              <div class="stat-val">${formatMoney(user.profitsBalance)}</div>
-            </div>
-            <div class="stat">
-              <div class="stat-label">نسبتك من رأس المال</div>
-              <div class="stat-val">${sharePercent.toFixed(2)}%</div>
-            </div>
-            <div class="stat">
-              <div class="stat-label">الشبكة المعتمدة</div>
-              <div class="stat-val mono">BEP20</div>
-            </div>
-          </div>
-
-          <div class="row-flex" style="margin-top:14px;">
-            <button type="button" class="btn-success" id="reinvestProfitBtn" ${Number(user.profitsBalance || 0) <= 0 ? "disabled" : ""}>
-              زيادة رأس المال من الأرباح (${formatMoney(user.profitsBalance)})
-            </button>
-          </div>
-        </div>
-
-        <div class="tabs">
-          <button type="button" class="tab-btn ${activeUserTab === "overview" ? "active" : ""}" data-utab="overview">الإيداع والدعم والتحقق</button>
-          <button type="button" class="tab-btn ${activeUserTab === "wallet" ? "active" : ""}" data-utab="wallet">المحفظة المستقبِلة</button>
-          <button type="button" class="tab-btn ${activeUserTab === "profits" ? "active" : ""}" data-utab="profits">سجل التوزيعات</button>
-        </div>
-
-        <div id="userTabContent"></div>
-      `;
-
-      document.querySelectorAll("[data-utab]").forEach(btn => {
-        btn.onclick = () => {
-          activeUserTab = btn.getAttribute("data-utab");
-          renderInvestorDashboard(root, user);
-        };
-      });
-
-      const reinvestBtn = document.getElementById("reinvestProfitBtn");
-      if (reinvestBtn) {
-        reinvestBtn.onclick = async () => {
-          const profitAmt = Number(user.profitsBalance || 0);
-          if (profitAmt <= 0) return;
-          user.capital = Number(user.capital || 0) + profitAmt;
-          user.profitsBalance = 0;
-          if (!isPreviewMode) {
-            addNotification("reinvest", `${user.firstName} ${user.lastName} قام بزيادة رأس المال من الأرباح بمقدار ${formatMoney(profitAmt)}`, user.phone);
-            await saveState();
-          }
-          showToast("تمت إضافة الأرباح إلى رأس المال وتحديث نسبتك");
-          renderInvestorDashboard(root, user);
-        };
-      }
-
-      const tabContainer = document.getElementById("userTabContent");
-
-      if (activeUserTab === "overview") {
-        tabContainer.innerHTML = `
+      if (activeUserNav === "home") {
+        root.innerHTML = `
           <div class="card">
-            <h3>الإيداع على شبكة BEP20 وإرفاق صورة للدعم</h3>
-            <p>يتم الإيداع حصراً عبر شبكة <strong>BEP20</strong> على عنوان محفظة الإدارة التالي:</p>
-
-            <div class="card-sub">
-              <div class="stat-label">عنوان محفظة الإدارة (BEP20 فقط)</div>
-              <div class="row-flex" style="margin-top:6px;">
-                <input type="text" class="mono" readonly value="${state.adminWalletBEP20}" id="adminWalletCopyField" style="flex:1;" />
-                <button type="button" class="btn-ghost btn-sm" id="copyAdminWalletBtn">نسخ العنوان</button>
+            <div class="row-flex" style="justify-content:space-between;">
+              <div>
+                <h2>${user.firstName} ${user.patronymic} ${user.lastName}</h2>
+                <p class="mono">${user.phone}</p>
               </div>
-            </div>
-
-            <form id="proofUploadForm" style="margin-top:12px;">
-              <label for="proofFileInput">إرفاق صورة إثبات الإيداع للدعم</label>
-              <input type="file" id="proofFileInput" accept="image/*" required />
-              <button type="submit" class="btn-primary" style="margin-top:12px;">إرسال الصورة إلى الدعم</button>
-            </form>
-
-            ${user.depositProofDataUrl ? `
-              <div class="card-sub">
-                <div class="row-flex" style="justify-content:space-between;">
-                  <span>صورة الإثبات المرفقة: <strong>${user.depositProofName || "إثبات الإيداع"}</strong></span>
-                  <button type="button" class="btn-ghost btn-sm" id="viewMyProofBtn">عرض الصورة</button>
-                </div>
-              </div>
-            ` : ""}
-          </div>
-
-          <div class="card">
-            <h3>التواصل المباشر مع الإدارة وطلب التحقق</h3>
-            <p>تأكد من مطابقة اسمك للهوية، وأرسل رسالة للإدارة لمتابعة التحقق أو الاستفسار.</p>
-
-            <div class="chat-box" id="userChatBox">
-              ${(user.messages || []).map(m => `
-                <div class="msg ${m.sender === "admin" ? "msg-admin" : "msg-user"}">
-                  <div>${m.text}</div>
-                  <div style="font-size:0.72rem; opacity:0.7; margin-top:4px;">${m.time}</div>
-                </div>
-              `).join("")}
-            </div>
-
-            <form id="userChatForm" style="margin-top:10px;">
               <div class="row-flex">
-                <input type="text" id="userChatInput" placeholder="اكتب رسالتك أو طلب التحقق..." required style="flex:1;" />
-                <button type="submit" class="btn-primary">إرسال</button>
+                <span class="pill ${user.verificationStatus === "موثق" ? "pill-ok" : "pill-warn"}">${user.verificationStatus}</span>
+                <span class="pill ${user.depositStatus === "معتمد" ? "pill-ok" : "pill-muted"}">${user.depositStatus}</span>
               </div>
-            </form>
+            </div>
+
+            <div class="hero-balance">
+              <div class="stat-label">رأس المال المعتمد</div>
+              <div class="hero-amount">${formatMoney(user.capital)}</div>
+              <div style="margin-top:8px; font-size:0.86rem; color:var(--muted);">
+                الأرباح الموزّعة: <strong>${formatMoney(user.profitsBalance)}</strong> • النسبة: <strong>${sharePct.toFixed(2)}%</strong> • الشبكة: <strong class="mono">BEP20</strong>
+              </div>
+            </div>
+
+            <div class="grid-3">
+              <button type="button" class="btn-primary" id="goDepositBtn">إيداع وإثبات</button>
+              <button type="button" class="btn-success" id="reinvestBtn" ${Number(user.profitsBalance || 0) <= 0 ? "disabled" : ""}>زيادة رأس المال من الأرباح</button>
+              <button type="button" class="btn-ghost" id="goChatBtn">الدعم والتحقق</button>
+            </div>
           </div>
-        `;
 
-        document.getElementById("copyAdminWalletBtn").onclick = () => {
-          navigator.clipboard?.writeText(state.adminWalletBEP20);
-          showToast("تم نسخ عنوان محفظة الإدارة (BEP20)");
-        };
-
-        document.getElementById("proofUploadForm").addEventListener("submit", (e) => {
-          e.preventDefault();
-          const fileInput = document.getElementById("proofFileInput");
-          const file = fileInput.files && fileInput.files[0];
-          if (!file) return;
-
-          const reader = new FileReader();
-          reader.onload = async () => {
-            user.depositProofDataUrl = reader.result;
-            user.depositProofName = file.name;
-            if (user.depositStatus !== "معتمد") {
-              user.depositStatus = "بانتظار الاعتماد";
-            }
-            user.messages.push({
-              sender: "user",
-              text: `تم إرفاق صورة إثبات الإيداع (BEP20): ${file.name}`,
-              time: new Date().toLocaleString("ar-SY")
-            });
-            if (!isPreviewMode) {
-              addNotification("deposit_proof", `إرفاق صورة إثبات إيداع من ${user.firstName} ${user.lastName} (${user.phone})`, user.phone);
-              await saveState();
-            }
-            showToast(isPreviewMode ? "تمت تجربة إرفاق الصورة في وضع المعاينة" : "تم إرفاق الصورة وإرسال التنبيه للإدارة");
-            renderInvestorDashboard(root, user);
-          };
-          reader.readAsDataURL(file);
-        });
-
-        const viewProofBtn = document.getElementById("viewMyProofBtn");
-        if (viewProofBtn) {
-          viewProofBtn.onclick = () => openImageModal(user.depositProofDataUrl);
-        }
-
-        document.getElementById("userChatForm").addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const input = document.getElementById("userChatInput");
-          const text = input.value.trim();
-          if (!text) return;
-
-          user.messages.push({
-            sender: "user",
-            text,
-            time: new Date().toLocaleString("ar-SY")
-          });
-          if (user.verificationStatus === "غير موثق") {
-            user.verificationStatus = "بانتظار التحقق";
-          }
-          if (!isPreviewMode) {
-            addNotification("verification_msg", `رسالة/طلب تحقق من ${user.firstName} ${user.lastName}: ${text}`, user.phone);
-            await saveState();
-          }
-          input.value = "";
-          renderInvestorDashboard(root, user);
-        });
-      }
-
-      if (activeUserTab === "wallet") {
-        tabContainer.innerHTML = `
-          <div class="card">
-            <h3>ربط المحفظة المستقبِلة (BEP20)</h3>
-            ${!user.walletUnlocked ? `
-              <div class="alert alert-warn">
-                ربط المحفظة المستقبِلة مقفل حالياً. يُفتح هذا الخيار بعد إتمام الإيداع في محفظة الإدارة وإرفاق صورة للدعم واعتمادها من الإدارة.
-              </div>
-            ` : user.walletLocked ? `
-              <div class="alert alert-ok">
-                تم ربط وقفل المحفظة المستقبِلة: <span class="mono"><strong>${user.recipientWallet}</strong></span>
-              </div>
-              <p style="margin-top:10px;">
-                لا يمكن تغيير المحفظة المستقبِلة مباشرة بعد القفل. لتعديلها، تواصل مع الإدارة أو عبر حساب تيليجرام المعتمد:
-                <a href="${TELEGRAM_URL}" target="_blank" rel="noopener noreferrer" style="color:var(--accent); font-weight:700;">@${TELEGRAM_HANDLE}</a>
-              </p>
-            ` : `
-              <div class="alert alert-ok">
-                تم فتح ربط المحفظة المستقبِلة. أدخل عنوان محفظتك على شبكة BEP20 بدقة (سيتم قفلها بعد الحفظ).
-              </div>
-              <form id="bindWalletForm">
-                <label for="recipientWalletInput">عنوان المحفظة المستقبِلة (BEP20)</label>
-                <input type="text" id="recipientWalletInput" class="mono" placeholder="0x..." required />
-                <button type="submit" class="btn-primary" style="margin-top:12px;">ربط وقفل المحفظة</button>
-              </form>
-            `}
-          </div>
-        `;
-
-        const bindForm = document.getElementById("bindWalletForm");
-        if (bindForm) {
-          bindForm.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            const addr = document.getElementById("recipientWalletInput").value.trim();
-            if (!addr) return;
-            user.recipientWallet = addr;
-            user.walletLocked = true;
-            if (!isPreviewMode) {
-              addNotification("wallet_bound", `قام ${user.firstName} ${user.lastName} بربط وقفل محفظته المستقبِلة (${addr})`, user.phone);
-              await saveState();
-            }
-            showToast("تم ربط وقفل المحفظة المستقبِلة");
-            renderInvestorDashboard(root, user);
-          });
-        }
-      }
-
-      if (activeUserTab === "profits") {
-        tabContainer.innerHTML = `
           <div class="card">
             <h3>سجل توزيعات الأرباح</h3>
-            <p>يتم احتساب الأرباح تلقائياً بحسب نسبة رأس مالك من إجمالي رؤوس الأموال.</p>
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
                     <th>التاريخ</th>
                     <th>إجمالي التوزيع</th>
-                    <th>نسبتك وقت التوزيع</th>
-                    <th>حصتك المضافة</th>
+                    <th>النسبة</th>
+                    <th>حصتك</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1155,17 +938,188 @@
             </div>
           </div>
         `;
+
+        document.getElementById("goDepositBtn").onclick = () => { activeUserNav = "operations"; render(); };
+        document.getElementById("goChatBtn").onclick = () => { activeUserNav = "chat"; render(); };
+
+        const reinvestBtn = document.getElementById("reinvestBtn");
+        if (reinvestBtn) {
+          reinvestBtn.onclick = async () => {
+            const amt = Number(user.profitsBalance || 0);
+            if (amt <= 0) return;
+            user.capital = Number(user.capital || 0) + amt;
+            user.profitsBalance = 0;
+            addNotification("reinvest", `${user.firstName} ${user.lastName} زاد رأس المال من الأرباح بمقدار ${formatMoney(amt)}`, user.phone);
+            await saveState();
+            showToast("تمت إضافة الأرباح إلى رأس المال");
+            render();
+          };
+        }
+      }
+
+      if (activeUserNav === "operations") {
+        root.innerHTML = `
+          <div class="card">
+            <h3>إيداع وتكبير رأس المال (BEP20 حصراً)</h3>
+            <p>يتم الإيداع على شبكة <strong>BEP20</strong> فقط، ثم إرفاق صورة الإثبات واعتمادها من الإدارة.</p>
+
+            <div class="card-sub">
+              <div class="stat-label">عنوان محفظة الإدارة (BEP20)</div>
+              <div class="row-flex" style="margin-top:6px;">
+                <input type="text" class="mono" readonly value="${state.adminWalletBEP20 || "يتم تحديده من الإدارة"}" style="flex:1;" />
+                <button type="button" class="btn-ghost btn-sm" id="copyWalletBtn">نسخ</button>
+              </div>
+            </div>
+
+            <form id="proofForm" style="margin-top:12px;">
+              <label for="proofInput">إرفاق صورة إثبات الإيداع للدعم</label>
+              <input type="file" id="proofInput" accept="image/*" required />
+              <button type="submit" class="btn-primary" style="margin-top:12px;">إرسال صورة الإثبات</button>
+            </form>
+
+            ${user.depositProofDataUrl ? `
+              <div class="card-sub">
+                <div class="row-flex" style="justify-content:space-between;">
+                  <span>الإثبات المرفق: <strong>${user.depositProofName || "صورة الإيداع"}</strong></span>
+                  <button type="button" class="btn-ghost btn-sm" id="viewProofBtn">معاينة الصورة</button>
+                </div>
+              </div>
+            ` : ""}
+          </div>
+
+          <div class="card">
+            <h3>المحفظة المستقبِلة (BEP20)</h3>
+            ${!user.walletUnlocked ? `
+              <div class="alert alert-warn">
+                ربط المحفظة المستقبِلة مقفل حالياً. يُفتح فقط بعد إتمام الإيداع وإرفاق الصورة واعتماد الإدارة.
+              </div>
+            ` : user.walletLocked ? `
+              <div class="alert alert-ok">
+                المحفظة المستقبِلة مربوطة ومقفلة: <span class="mono"><strong>${user.recipientWallet}</strong></span>
+              </div>
+              <p style="margin-top:10px;">
+                لتغيير المحفظة بعد القفل، تواصل مع الإدارة أو عبر تيليجرام:
+                <a href="${TELEGRAM_URL}" target="_blank" rel="noopener noreferrer" style="color:var(--accent); font-weight:700;">@${TELEGRAM_HANDLE}</a>
+              </p>
+            ` : `
+              <form id="bindWalletForm">
+                <label for="recipientWalletField">عنوان المحفظة المستقبِلة (BEP20 — سيتم قفلها بعد الحفظ)</label>
+                <input type="text" id="recipientWalletField" class="mono" required />
+                <button type="submit" class="btn-success" style="margin-top:12px;">ربط وقفل المحفظة</button>
+              </form>
+            `}
+          </div>
+        `;
+
+        document.getElementById("copyWalletBtn").onclick = () => {
+          if (!state.adminWalletBEP20) return;
+          navigator.clipboard?.writeText(state.adminWalletBEP20);
+          showToast("تم نسخ العنوان");
+        };
+
+        document.getElementById("proofForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const f = document.getElementById("proofInput").files?.[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = async () => {
+            user.depositProofDataUrl = reader.result;
+            user.depositProofName = f.name;
+            if (user.depositStatus !== "معتمد") user.depositStatus = "بانتظار الاعتماد";
+            user.messages.push({
+              sender: "user",
+              text: `تم إرفاق صورة إثبات الإيداع (BEP20): ${f.name}`,
+              time: new Date().toLocaleString("ar-SY")
+            });
+            addNotification("deposit_proof", `إرفاق صورة إثبات إيداع من ${user.firstName} ${user.lastName} (${user.phone})`, user.phone);
+            await saveState();
+            showToast("تم إرسال الصورة وتنبيه الإدارة");
+            render();
+          };
+          reader.readAsDataURL(f);
+        });
+
+        const viewProofBtn = document.getElementById("viewProofBtn");
+        if (viewProofBtn) viewProofBtn.onclick = () => openImageModal(user.depositProofDataUrl);
+
+        const bindForm = document.getElementById("bindWalletForm");
+        if (bindForm) {
+          bindForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const addr = document.getElementById("recipientWalletField").value.trim();
+            if (!addr) return;
+            user.recipientWallet = addr;
+            user.walletLocked = true;
+            addNotification("wallet_bound", `ربط وقفل المحفظة المستقبِلة للمستخدم ${user.firstName} ${user.lastName}: ${addr}`, user.phone);
+            await saveState();
+            showToast("تم ربط وقفل المحفظة المستقبِلة");
+            render();
+          });
+        }
+      }
+
+      if (activeUserNav === "chat") {
+        root.innerHTML = `
+          <div class="card">
+            <h3>التواصل المباشر مع الإدارة وطلب التحقق</h3>
+            <p>أرسل طلب التحقق أو استفسارك إلى الإدارة مباشرة.</p>
+
+            <div class="chat-box">
+              ${(user.messages || []).map(m => `
+                <div class="msg ${m.sender === "admin" ? "msg-admin" : "msg-user"}">
+                  <div>${m.text}</div>
+                  <div style="font-size:0.72rem; opacity:0.7; margin-top:4px;">${m.time}</div>
+                </div>
+              `).join("")}
+            </div>
+
+            <form id="chatForm" style="margin-top:10px;">
+              <div class="row-flex">
+                <input type="text" id="chatInput" required style="flex:1;" />
+                <button type="submit" class="btn-primary">إرسال</button>
+              </div>
+            </form>
+          </div>
+        `;
+
+        document.getElementById("chatForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const inp = document.getElementById("chatInput");
+          const txt = inp.value.trim();
+          if (!txt) return;
+          user.messages.push({ sender: "user", text: txt, time: new Date().toLocaleString("ar-SY") });
+          if (user.verificationStatus === "غير موثق") user.verificationStatus = "بانتظار التحقق";
+          addNotification("verification_msg", `رسالة/طلب تحقق من ${user.firstName} ${user.lastName}: ${txt}`, user.phone);
+          inp.value = "";
+          await saveState();
+          render();
+        });
+      }
+
+      if (activeUserNav === "profile") {
+        root.innerHTML = `
+          <div class="card">
+            <h3>الملف الشخصي</h3>
+            <div class="card-sub">
+              <div>الاسم الكامل: <strong>${user.firstName} ${user.patronymic} ${user.lastName}</strong></div>
+              <div style="margin-top:6px;">رقم الهاتف: <span class="mono"><strong>${user.phone}</strong></span></div>
+              <div style="margin-top:6px;">حالة التحقق: <strong>${user.verificationStatus}</strong></div>
+              <div style="margin-top:6px;">حالة الإيداع: <strong>${user.depositStatus}</strong></div>
+              <div style="margin-top:6px;">الشبكة المعتمدة: <strong class="mono">BEP20</strong></div>
+            </div>
+          </div>
+        `;
       }
     }
 
     // =========================================================================
-    // صفحة الإدارة (محصورة بالمدير فقط)
+    // لوحة الإدارة (محصورة بالمدير فقط)
     // =========================================================================
     function renderAdminDashboard(root) {
       const publicUsers = state.users.filter(u => u.phone !== ADMIN_PHONE);
       const totalUsers = publicUsers.length;
       const verifiedCount = publicUsers.filter(u => u.verificationStatus === "موثق").length;
-      const activeProofsCount = publicUsers.filter(u => Boolean(u.depositProofDataUrl)).length;
+      const activeProofs = publicUsers.filter(u => Boolean(u.depositProofDataUrl)).length;
       const totalCapital = getTotalCapital();
       const unreadNotifs = state.notifications.filter(n => !n.readByAdmin).length;
 
@@ -1174,7 +1128,7 @@
           <div class="row-flex" style="justify-content:space-between;">
             <div>
               <h2>لوحة الإدارة — MoneyFlow</h2>
-              <p>إدارة الحسابات، التحقق، إثباتات الإيداع، توزيع الأرباح، وإعدادات المحفظة (BEP20).</p>
+              <p>سجل المستخدمين النشط، التحقق، إثباتات الإيداع (BEP20)، وتوزيع الأرباح.</p>
             </div>
             <span class="pill pill-ok">وضع الإدارة نشط</span>
           </div>
@@ -1190,7 +1144,7 @@
             </div>
             <div class="stat">
               <div class="stat-label">إثباتات الإيداع النشطة</div>
-              <div class="stat-val">${activeProofsCount}</div>
+              <div class="stat-val">${activeProofs}</div>
             </div>
             <div class="stat">
               <div class="stat-label">إجمالي رأس المال</div>
@@ -1206,7 +1160,7 @@
           <button type="button" class="tab-btn ${activeAdminTab === "settings" ? "active" : ""}" data-atab="settings">المحفظة والمزامنة</button>
         </div>
 
-        <div id="adminTabContent"></div>
+        <div id="adminBody"></div>
       `;
 
       document.querySelectorAll("[data-atab]").forEach(btn => {
@@ -1216,14 +1170,12 @@
         };
       });
 
-      const container = document.getElementById("adminTabContent");
+      const body = document.getElementById("adminBody");
 
       if (activeAdminTab === "users") {
-        container.innerHTML = `
+        body.innerHTML = `
           <div class="card">
             <h3>سجل المستخدمين النشط</h3>
-            <p>يُظهر العدد الإجمالي وحالة التحقق وصورة إثبات الإيداع، ويتيح اعتماد الإيداع وفتح المحفظة المستقبِلة.</p>
-
             <div class="table-wrap">
               <table>
                 <thead>
@@ -1234,7 +1186,7 @@
                     <th>إثبات الإيداع</th>
                     <th>رأس المال / الأرباح</th>
                     <th>المحفظة المستقبِلة</th>
-                    <th>إجراءات الإدارة</th>
+                    <th>إجراءات</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1244,18 +1196,14 @@
                     <tr>
                       <td><strong>${u.firstName} ${u.patronymic} ${u.lastName}</strong></td>
                       <td class="mono">${u.phone}</td>
-                      <td>
-                        <span class="pill ${u.verificationStatus === "موثق" ? "pill-ok" : "pill-warn"}">${u.verificationStatus}</span>
-                      </td>
+                      <td><span class="pill ${u.verificationStatus === "موثق" ? "pill-ok" : "pill-warn"}">${u.verificationStatus}</span></td>
                       <td>
                         ${u.depositProofDataUrl ? `
                           <div class="row-flex">
-                            <img src="${u.depositProofDataUrl}" class="proof-thumb" data-proof-src="${u.depositProofDataUrl}" alt="وصل" />
+                            <img src="${u.depositProofDataUrl}" class="proof-thumb" data-proof="${u.depositProofDataUrl}" alt="إثبات" />
                             <span class="pill pill-ok">نشط (${u.depositStatus})</span>
                           </div>
-                        ` : `
-                          <span class="pill pill-muted">${u.depositStatus}</span>
-                        `}
+                        ` : `<span class="pill pill-muted">${u.depositStatus}</span>`}
                       </td>
                       <td>
                         <div>رأس المال: <strong>${formatMoney(u.capital)}</strong></div>
@@ -1266,9 +1214,9 @@
                       </td>
                       <td>
                         <div class="row-flex">
-                          <button type="button" class="btn-success btn-sm" data-verify-user="${u.id}">توثيق الحساب</button>
-                          <button type="button" class="btn-primary btn-sm" data-approve-deposit="${u.id}">اعتماد إيداع وفتح المحفظة</button>
-                          ${u.walletLocked ? `<button type="button" class="btn-ghost btn-sm" data-unlock-wallet="${u.id}">إعادة فتح المحفظة</button>` : ""}
+                          <button type="button" class="btn-success btn-sm" data-verify="${u.id}">توثيق</button>
+                          <button type="button" class="btn-primary btn-sm" data-approve="${u.id}">اعتماد إيداع وفتح المحفظة</button>
+                          ${u.walletLocked ? `<button type="button" class="btn-ghost btn-sm" data-unlock="${u.id}">إعادة فتح المحفظة</button>` : ""}
                         </div>
                       </td>
                     </tr>
@@ -1279,31 +1227,27 @@
           </div>
         `;
 
-        container.querySelectorAll("[data-proof-src]").forEach(img => {
-          img.onclick = () => openImageModal(img.getAttribute("data-proof-src"));
+        body.querySelectorAll("[data-proof]").forEach(img => {
+          img.onclick = () => openImageModal(img.getAttribute("data-proof"));
         });
 
-        container.querySelectorAll("[data-verify-user]").forEach(btn => {
+        body.querySelectorAll("[data-verify]").forEach(btn => {
           btn.onclick = async () => {
-            const u = state.users.find(x => x.id === btn.getAttribute("data-verify-user"));
+            const u = state.users.find(x => x.id === btn.getAttribute("data-verify"));
             if (!u) return;
             u.verificationStatus = "موثق";
-            u.messages.push({
-              sender: "admin",
-              text: "تم اعتماد وتوثيق حسابك بنجاح.",
-              time: new Date().toLocaleString("ar-SY")
-            });
+            u.messages.push({ sender: "admin", text: "تم توثيق حسابك بنجاح.", time: new Date().toLocaleString("ar-SY") });
             await saveState();
-            showToast(`تم توثيق حساب ${u.firstName} ${u.lastName}`);
+            showToast("تم توثيق الحساب");
             render();
           };
         });
 
-        container.querySelectorAll("[data-approve-deposit]").forEach(btn => {
+        body.querySelectorAll("[data-approve]").forEach(btn => {
           btn.onclick = async () => {
-            const u = state.users.find(x => x.id === btn.getAttribute("data-approve-deposit"));
+            const u = state.users.find(x => x.id === btn.getAttribute("data-approve"));
             if (!u) return;
-            const rawAmt = prompt(`أدخل مبلغ الإيداع المعتمد (USDT - BEP20) للمستثمر ${u.firstName} ${u.lastName}:`, String(u.capital || 100));
+            const rawAmt = prompt(`أدخل مبلغ الإيداع المعتمد (USDT - BEP20) للمستثمر ${u.firstName} ${u.lastName}:`, "0");
             if (rawAmt === null) return;
             const amt = Number(rawAmt);
             if (isNaN(amt) || amt <= 0) {
@@ -1315,7 +1259,7 @@
             u.walletUnlocked = true;
             u.messages.push({
               sender: "admin",
-              text: `تم اعتماد إيداع بقيمة ${formatMoney(amt)} وإضافته لرصيدك، وتم فتح ربط المحفظة المستقبِلة.`,
+              text: `تم اعتماد إيداع بقيمة ${formatMoney(amt)} وإضافته لرأس المال، وتم فتح ربط المحفظة المستقبِلة.`,
               time: new Date().toLocaleString("ar-SY")
             });
             await saveState();
@@ -1324,28 +1268,27 @@
           };
         });
 
-        container.querySelectorAll("[data-unlock-wallet]").forEach(btn => {
+        body.querySelectorAll("[data-unlock]").forEach(btn => {
           btn.onclick = async () => {
-            const u = state.users.find(x => x.id === btn.getAttribute("data-unlock-wallet"));
+            const u = state.users.find(x => x.id === btn.getAttribute("data-unlock"));
             if (!u) return;
             u.walletLocked = false;
             u.walletUnlocked = true;
             u.recipientWallet = "";
             await saveState();
-            showToast("تمت إعادة فتح المحفظة المستقبِلة للمستخدم");
+            showToast("تمت إعادة فتح المحفظة المستقبِلة");
             render();
           };
         });
       }
 
       if (activeAdminTab === "notifications") {
-        container.innerHTML = `
+        body.innerHTML = `
           <div class="card">
             <div class="row-flex" style="justify-content:space-between;">
-              <h3>تنبيهات التحقق والإيداع والحسابات</h3>
-              <button type="button" class="btn-ghost btn-sm" id="markAllReadBtn">تعليم الكل كمقروء</button>
+              <h3>التنبيهات</h3>
+              <button type="button" class="btn-ghost btn-sm" id="markReadBtn">تعليم الكل كمقروء</button>
             </div>
-
             <div style="margin-top:12px;">
               ${state.notifications.length === 0 ? `<p>لا توجد تنبيهات حالياً.</p>` : state.notifications.map(n => `
                 <div class="card-sub">
@@ -1360,7 +1303,7 @@
           </div>
         `;
 
-        document.getElementById("markAllReadBtn").onclick = async () => {
+        document.getElementById("markReadBtn").onclick = async () => {
           state.notifications.forEach(n => { n.readByAdmin = true; });
           await saveState();
           render();
@@ -1369,28 +1312,23 @@
 
       if (activeAdminTab === "profits") {
         const totalCap = getTotalCapital();
-        container.innerHTML = `
+        body.innerHTML = `
           <div class="card">
-            <h3>تنزيل وتوزيع الأرباح حسب نسبة رأس المال</h3>
-            <p>إجمالي رأس المال الحالي في المنصة: <strong>${formatMoney(totalCap)}</strong></p>
-
-            <form id="distributeProfitsForm" style="margin-top:10px;">
-              <label for="profitAmountInput">مبلغ الأرباح المراد توزيعه (USDT)</label>
-              <input type="number" id="profitAmountInput" step="0.01" min="0.01" required placeholder="مثال: 500" />
-              <button type="submit" class="btn-success" style="margin-top:12px;" ${totalCap <= 0 ? "disabled" : ""}>
-                توزيع الأرباح تلقائياً على المستثمرين
-              </button>
+            <h3>توزيع الأرباح حسب نسبة رأس المال</h3>
+            <p>إجمالي رأس المال المعتمد حالياً: <strong>${formatMoney(totalCap)}</strong></p>
+            <form id="profitDistForm" style="margin-top:10px;">
+              <label for="profitAmount">مبلغ الأرباح (USDT)</label>
+              <input type="number" id="profitAmount" step="0.01" min="0.01" required />
+              <button type="submit" class="btn-success" style="margin-top:12px;" ${totalCap <= 0 ? "disabled" : ""}>توزيع الأرباح تلقائياً</button>
             </form>
-
-            ${totalCap <= 0 ? `<div class="alert alert-warn">لا يوجد رأس مال معتمد لتوزيع الأرباح عليه حالياً.</div>` : ""}
           </div>
         `;
 
-        const form = document.getElementById("distributeProfitsForm");
+        const form = document.getElementById("profitDistForm");
         if (form) {
           form.addEventListener("submit", async (e) => {
             e.preventDefault();
-            const amount = Number(document.getElementById("profitAmountInput").value);
+            const amount = Number(document.getElementById("profitAmount").value);
             if (isNaN(amount) || amount <= 0 || totalCap <= 0) return;
 
             const shares = [];
@@ -1399,11 +1337,7 @@
               const pct = (cap / totalCap) * 100;
               const userProfit = (cap / totalCap) * amount;
               u.profitsBalance = Number(u.profitsBalance || 0) + userProfit;
-              shares.push({
-                phone: u.phone,
-                sharePercent: pct,
-                amount: userProfit
-              });
+              shares.push({ phone: u.phone, sharePercent: pct, amount: userProfit });
             });
 
             state.profitDistributions.unshift({
@@ -1414,36 +1348,36 @@
             });
 
             await saveState();
-            showToast(`تم توزيع ${formatMoney(amount)} بنجاح بحسب النسب`);
+            showToast(`تم توزيع ${formatMoney(amount)}`);
             render();
           });
         }
       }
 
       if (activeAdminTab === "settings") {
-        container.innerHTML = `
+        body.innerHTML = `
           <div class="card">
-            <h3>إعدادات محفظة الإدارة (BEP20) والمزامنة السحابية</h3>
-            <form id="adminSettingsForm">
-              <label for="adminWalletInput">عنوان محفظة الإدارة (شبكة BEP20 حصراً)</label>
-              <input type="text" id="adminWalletInput" class="mono" value="${state.adminWalletBEP20}" required />
+            <h3>إعدادات المحفظة (BEP20) والمزامنة السحابية</h3>
+            <form id="settingsForm">
+              <label for="walletSetting">عنوان محفظة الإدارة (BEP20 حصراً)</label>
+              <input type="text" id="walletSetting" class="mono" value="${state.adminWalletBEP20}" required />
 
-              <label for="cloudUrlInput">رابط التخزين السحابي (اختياري للمزامنة بين الهواتف)</label>
-              <input type="url" id="cloudUrlInput" class="mono" value="${CLOUD_SYNC_CONFIG.endpointUrl}" placeholder="https://..." />
+              <label for="cloudSetting">رابط التخزين السحابي (للمزامنة بين الهواتف)</label>
+              <input type="url" id="cloudSetting" class="mono" value="${CLOUD_SYNC_CONFIG.endpointUrl}" placeholder="https://..." />
 
               <button type="submit" class="btn-primary" style="margin-top:12px;">حفظ الإعدادات</button>
             </form>
           </div>
         `;
 
-        document.getElementById("adminSettingsForm").addEventListener("submit", async (e) => {
+        document.getElementById("settingsForm").addEventListener("submit", async (e) => {
           e.preventDefault();
-          state.adminWalletBEP20 = document.getElementById("adminWalletInput").value.trim();
-          const urlVal = document.getElementById("cloudUrlInput").value.trim();
-          CLOUD_SYNC_CONFIG.endpointUrl = urlVal;
-          CLOUD_SYNC_CONFIG.enabled = Boolean(urlVal);
+          state.adminWalletBEP20 = document.getElementById("walletSetting").value.trim();
+          const url = document.getElementById("cloudSetting").value.trim();
+          CLOUD_SYNC_CONFIG.endpointUrl = url;
+          CLOUD_SYNC_CONFIG.enabled = Boolean(url);
           await saveState();
-          showToast("تم حفظ إعدادات المحفظة والمزامنة");
+          showToast("تم حفظ الإعدادات");
           render();
         });
       }
@@ -1452,4 +1386,4 @@
     render();
   </script>
 </body>
-</html>
+  </html>
