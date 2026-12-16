@@ -237,6 +237,12 @@
       gap: 12px;
     }
 
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
     .grid-4 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -571,11 +577,25 @@
     const ADMIN_BEP20_WALLET = "0x50e277e53f0a25fc445ac3e5d542011d6ca962c4";
     const TELEGRAM_HANDLE = "MoneyFlow2o";
     const TELEGRAM_URL = "https://t.me/MoneyFlow2o";
+    const PLATFORM_BASE_URL = "https://moneyflowbep20.github.io/moneyflow/";
     const MIN_INVESTMENT_USDT = 200;
+    const REFERRAL_RATE = 0.05; // 5% مكافأة إحالة على الإيداع المؤكد (>= 200 USDT)
     const INVESTMENT_PACKAGES = [200, 500, 750, 1000, 1500, 2000];
     const INVESTOR_PROFIT_RATIO = 0.70;
     const ADMIN_PROFIT_RATIO = 0.30;
     const STORAGE_KEY = "moneyflow_platform_final_v4";
+    const PENDING_REF_KEY = "moneyflow_pending_ref_v1";
+
+    const QUICK_ADMIN_REPLIES = [
+      {
+        label: "إرسال عبر تيليجرام @MoneyFlow2o",
+        text: "يرجى إرسال صورة التحقق أو إثبات الإيداع (على شبكة BEP20) مباشرة عبر حساب تيليجرام المعتمد @MoneyFlow2o، ثم أخبرنا هنا بعد الإرسال ليتم التحقق والمراجعة."
+      },
+      {
+        label: "بانتظار وصول الحوالة (BEP20)",
+        text: "تم استلام إشعارك، ويتم اعتماد الإيداع وفتح ربط المحفظة المستقبِلة فقط بعد تأكيد وصول المبلغ (الحد الأدنى 200 USDT) على شبكة BEP20."
+      }
+    ];
 
     const firebaseConfig = {
       apiKey: "AIzaSyDsxYjLMh1rN-BsC3sNSg8I5L6iwlmuZk4",
@@ -593,6 +613,33 @@
 
     const localImageCache = new Map();
 
+    // التقاط معرّف الإحالة من الرابط (?ref=...) وحفظه محلياً قبل التسجيل
+    function captureReferralFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const refParam = (params.get("ref") || "").trim();
+        if (refParam) {
+          localStorage.setItem(PENDING_REF_KEY, refParam);
+        }
+      } catch {}
+    }
+
+    function getPendingReferralCode() {
+      try {
+        return (localStorage.getItem(PENDING_REF_KEY) || "").trim();
+      } catch {
+        return "";
+      }
+    }
+
+    function clearPendingReferralCode() {
+      try {
+        localStorage.removeItem(PENDING_REF_KEY);
+      } catch {}
+    }
+
+    captureReferralFromUrl();
+
     const defaultState = {
       network: "BEP20",
       adminWalletBEP20: ADMIN_BEP20_WALLET,
@@ -605,7 +652,9 @@
       },
       users: [],
       notifications: [],
-      profitDistributions: []
+      profitDistributions: [],
+      referralRewards: [],
+      processedReferralDeposits: {}
     };
 
     let verifiedPreviewUser = {
@@ -622,6 +671,9 @@
       depositProofName: "",
       capital: 0,
       profitsBalance: 0,
+      referralBalance: 0,
+      totalReferralEarned: 0,
+      referredBy: "",
       recipientWallet: "0x0000000000000000000000000000000000000000",
       walletUnlocked: true,
       walletLocked: true,
@@ -704,6 +756,9 @@
             phone: String(u.phone).trim(),
             capital: Number(u.capital || 0),
             profitsBalance: Number(u.profitsBalance || 0),
+            referralBalance: Number(u.referralBalance || 0),
+            totalReferralEarned: Number(u.totalReferralEarned || 0),
+            referredBy: String(u.referredBy || "").trim(),
             ledger: Array.isArray(u.ledger) ? u.ledger : [],
             messages: Array.isArray(u.messages) ? u.messages : []
           });
@@ -735,7 +790,11 @@
         },
         users: cleanUsers,
         notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
-        profitDistributions: Array.isArray(parsed.profitDistributions) ? parsed.profitDistributions : []
+        profitDistributions: Array.isArray(parsed.profitDistributions) ? parsed.profitDistributions : [],
+        referralRewards: Array.isArray(parsed.referralRewards) ? parsed.referralRewards : [],
+        processedReferralDeposits: parsed.processedReferralDeposits && typeof parsed.processedReferralDeposits === "object"
+          ? parsed.processedReferralDeposits
+          : {}
       };
     }
 
@@ -764,6 +823,8 @@
         users: cloudUsers,
         notifications: Array.isArray(currentState.notifications) ? currentState.notifications : [],
         profitDistributions: Array.isArray(currentState.profitDistributions) ? currentState.profitDistributions : [],
+        referralRewards: Array.isArray(currentState.referralRewards) ? currentState.referralRewards : [],
+        processedReferralDeposits: currentState.processedReferralDeposits || {},
         updatedAt: new Date().toISOString()
       };
     }
@@ -847,6 +908,116 @@
       return state.users.find(u => u.phone === state.session.currentPhone) || null;
     }
 
+    function findReferrerByCode(refCode) {
+      const clean = String(refCode || "").trim();
+      if (!clean) return null;
+      return state.users.find(u => u.id === clean || u.phone === clean) || null;
+    }
+
+    function getUserReferralLink(user) {
+      const code = user && user.id ? user.id : "";
+      return `${PLATFORM_BASE_URL}?ref=${encodeURIComponent(code)}`;
+    }
+
+    function getReferredUsersList(referrer) {
+      if (!referrer) return [];
+      return state.users.filter(u =>
+        u.referredBy &&
+        (u.referredBy === referrer.id || u.referredBy === referrer.phone) &&
+        u.id !== referrer.id
+      );
+    }
+
+    /**
+     * حساب وصرف مكافأة الإحالة (5%) على الإيداع المؤكد (>= 200 USDT على BEP20) مع منع التكرار
+     */
+    function awardReferralBonusIfEligible(investorUser, confirmedDepositAmountUSDT) {
+      if (!investorUser || investorUser.isPreviewOnly) {
+        return { awarded: false, reason: "INVALID_INVESTOR" };
+      }
+
+      if (investorUser.depositStatus !== "معتمد") {
+        return { awarded: false, reason: "DEPOSIT_NOT_CONFIRMED" };
+      }
+
+      const amount = Number(confirmedDepositAmountUSDT || 0);
+      if (!Number.isFinite(amount) || amount < MIN_INVESTMENT_USDT) {
+        return { awarded: false, reason: "BELOW_MIN_DEPOSIT" };
+      }
+
+      const refCode = String(investorUser.referredBy || "").trim();
+      if (!refCode) {
+        return { awarded: false, reason: "NO_REFERRER" };
+      }
+
+      const referrer = findReferrerByCode(refCode);
+      if (!referrer || referrer.id === investorUser.id || referrer.phone === investorUser.phone) {
+        return { awarded: false, reason: "SELF_OR_MISSING_REFERRER" };
+      }
+
+      state.processedReferralDeposits = state.processedReferralDeposits || {};
+      state.referralRewards = Array.isArray(state.referralRewards) ? state.referralRewards : [];
+
+      const lockKey = `ref_first_deposit_${investorUser.id}`;
+      if (state.processedReferralDeposits[lockKey]) {
+        return { awarded: false, reason: "ALREADY_AWARDED" };
+      }
+
+      const rewardAmount = Number((amount * REFERRAL_RATE).toFixed(2));
+      const nowStr = new Date().toLocaleString("ar-SY");
+
+      state.processedReferralDeposits[lockKey] = {
+        investorId: investorUser.id,
+        investorPhone: investorUser.phone,
+        referrerId: referrer.id,
+        referrerPhone: referrer.phone,
+        depositAmountUSDT: amount,
+        rewardAmountUSDT: rewardAmount,
+        awardedAt: nowStr
+      };
+
+      referrer.referralBalance = Number(((Number(referrer.referralBalance) || 0) + rewardAmount).toFixed(2));
+      referrer.totalReferralEarned = Number(((Number(referrer.totalReferralEarned) || 0) + rewardAmount).toFixed(2));
+
+      referrer.ledger = Array.isArray(referrer.ledger) ? referrer.ledger : [];
+      referrer.ledger.unshift({
+        id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+        kind: "مكافأة إحالة (5%)",
+        network: "BEP20",
+        amount: rewardAmount,
+        status: "مؤكدة",
+        time: nowStr
+      });
+
+      referrer.messages = Array.isArray(referrer.messages) ? referrer.messages : [];
+      referrer.messages.push({
+        sender: "admin",
+        text: `تمت إضافة مكافأة إحالة (5%) بقيمة ${formatMoney(rewardAmount)} إلى رصيد مكافآتك بعد تأكيد إيداع المستثمر المُحال (${investorUser.firstName} ${investorUser.lastName}).`,
+        time: nowStr
+      });
+
+      state.referralRewards.unshift({
+        id: lockKey,
+        type: "مكافأة إحالة (5%)",
+        referrerId: referrer.id,
+        referrerName: `${referrer.firstName} ${referrer.lastName}`,
+        referrerPhone: referrer.phone,
+        investorId: investorUser.id,
+        investorName: `${investorUser.firstName} ${investorUser.lastName}`,
+        investorPhone: investorUser.phone,
+        depositAmountUSDT: amount,
+        rewardAmountUSDT: rewardAmount,
+        status: "مؤكدة",
+        createdAt: nowStr
+      });
+
+      return {
+        awarded: true,
+        rewardAmount,
+        referrerName: `${referrer.firstName} ${referrer.lastName}`
+      };
+    }
+
     function hasActiveDepositProof(u) {
       return Boolean(
         u.depositProofDataUrl ||
@@ -876,7 +1047,7 @@
       user.messages = Array.isArray(user.messages) ? user.messages : [];
       user.messages.push({
         sender: "admin",
-        text: `تم إرسال الأرباح إلى محفظتك المقفلة (${user.recipientWallet || "BEP20"}) وحالة السحب الآن: مكتمل.`,
+        text: `تم إرسال المبلغ إلى محفظتك المقفلة (${user.recipientWallet || "BEP20"}) وحالة السحب الآن: مكتمل.`,
         time: new Date().toLocaleString("ar-SY")
       });
       return true;
@@ -945,6 +1116,29 @@
       return true;
     }
 
+    async function addReferralBalanceToCapital(user) {
+      const amt = Number(user.referralBalance || 0);
+      if (amt <= 0) return false;
+      user.capital = Number(user.capital || 0) + amt;
+      user.referralBalance = 0;
+      user.ledger = user.ledger || [];
+      user.ledger.unshift({
+        id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+        kind: "إضافة مكافأة الإحالة (5%) إلى رأس المال",
+        network: "BEP20",
+        amount: amt,
+        status: "مكتمل",
+        time: new Date().toLocaleString("ar-SY")
+      });
+      if (!user.isPreviewOnly) {
+        addNotification("referral_reinvest", `${user.firstName} ${user.lastName} أضاف مكافآت الإحالة (${formatMoney(amt)}) إلى رأس المال`, user.phone);
+        await saveState(true);
+      }
+      showToast("تمت إضافة مكافأة الإحالة إلى رأس المال");
+      render();
+      return true;
+    }
+
     // =========================================================================
     // إيماءة الضغط 3 مرات على الشعار للوصول السري للإدارة
     // =========================================================================
@@ -993,10 +1187,17 @@
         time: new Date().toLocaleString("ar-SY")
       });
 
+      // احتساب مكافأة الإحالة 5% تلقائياً إذا كان الإيداع معتمداً ورأس المال >= 200 USDT ولم تُصرف مسبقاً
+      const refResult = awardReferralBonusIfEligible(u, newCap);
+
       editingBalanceUserId = null;
       document.getElementById("balanceEditModal").classList.remove("open");
       await saveState(true);
-      showToast("تم تحديث رصيد المستثمر دون زيادة تلقائية");
+      if (refResult.awarded) {
+        showToast(`تم تحديث الرصيد وصرف مكافأة إحالة ${formatMoney(refResult.rewardAmount)} للمُحيل ${refResult.referrerName}`);
+      } else {
+        showToast("تم تحديث رصيد المستثمر دون زيادة تلقائية");
+      }
       render();
     });
 
@@ -1131,6 +1332,9 @@
     // شاشة الدخول وإنشاء حساب جديد (للمستثمرين فقط)
     // =========================================================================
     function renderAuthScreen(root) {
+      const pendingRef = getPendingReferralCode();
+      const matchedReferrer = findReferrerByCode(pendingRef);
+
       root.innerHTML = `
         <div class="card">
           <div class="row-flex" style="justify-content:space-between;">
@@ -1141,12 +1345,18 @@
             <span class="pill pill-ok">BEP20</span>
           </div>
 
+          ${pendingRef ? `
+            <div class="alert alert-ok">
+              تم رصد رابط إحالة نشط${matchedReferrer ? `: المُحيل <strong>${matchedReferrer.firstName} ${matchedReferrer.lastName}</strong>` : ` (كود: <span class="mono">${pendingRef}</span>)`} — يُمنح المُحيل مكافأة <strong>5%</strong> بعد تأكيد أول إيداع بحد أدنى <strong>${MIN_INVESTMENT_USDT} USDT</strong> على BEP20.
+            </div>
+          ` : ""}
+
           <div class="tabs" style="margin-top:14px;">
-            <button type="button" class="tab-btn active" id="tabLogin">تسجيل الدخول</button>
-            <button type="button" class="tab-btn" id="tabRegister">أنشئ حساباً</button>
+            <button type="button" class="tab-btn ${pendingRef ? "" : "active"}" id="tabLogin">تسجيل الدخول</button>
+            <button type="button" class="tab-btn ${pendingRef ? "active" : ""}" id="tabRegister">أنشئ حساباً</button>
           </div>
 
-          <div id="panelLogin">
+          <div id="panelLogin" style="display:${pendingRef ? "none" : "block"};">
             <form id="loginForm">
               <label for="loginPhone">رقم الهاتف</label>
               <input type="tel" id="loginPhone" class="mono" required />
@@ -1155,7 +1365,7 @@
             </form>
           </div>
 
-          <div id="panelRegister" style="display:none;">
+          <div id="panelRegister" style="display:${pendingRef ? "block" : "none"};">
             <div class="alert alert-warn">
               تنبيه مهم: يجب أن يكون الاسم مطابِقاً للهوية الرسمية لتسهيل التحقق واعتماد الحساب.
             </div>
@@ -1178,6 +1388,8 @@
                   <input type="tel" id="regPhone" class="mono" required />
                 </div>
               </div>
+              <label for="regRefCode">كود الإحالة (اختياري)</label>
+              <input type="text" id="regRefCode" class="mono" value="${pendingRef}" placeholder="اتركه فارغاً إذا لم يكن لديك رابط إحالة" />
               <div id="regErr" class="alert alert-err" style="display:none;"></div>
               <button type="submit" class="btn-primary" style="margin-top:14px;">إتمام إنشاء الحساب</button>
             </form>
@@ -1237,6 +1449,7 @@
         const patronymic = document.getElementById("regPatronymic").value.trim();
         const lastName = document.getElementById("regLastName").value.trim();
         const phone = document.getElementById("regPhone").value.trim();
+        const rawRefInput = (document.getElementById("regRefCode")?.value || "").trim();
         const errBox = document.getElementById("regErr");
 
         if (phone === ADMIN_PHONE) {
@@ -1249,6 +1462,16 @@
           errBox.textContent = "هذا الرقم مسجل مسبقاً.";
           errBox.style.display = "block";
           return;
+        }
+
+        // التحقق من المُحيل ومنع إحالة النفس
+        let validReferrerId = "";
+        let referrerObj = null;
+        if (rawRefInput && rawRefInput !== phone && rawRefInput !== ADMIN_PHONE) {
+          referrerObj = findReferrerByCode(rawRefInput);
+          if (referrerObj && referrerObj.phone !== phone) {
+            validReferrerId = referrerObj.id;
+          }
         }
 
         const newUser = {
@@ -1266,6 +1489,9 @@
           depositProofName: "",
           capital: 0,
           profitsBalance: 0,
+          referralBalance: 0,
+          totalReferralEarned: 0,
+          referredBy: validReferrerId,
           recipientWallet: "",
           walletUnlocked: false,
           walletLocked: false,
@@ -1273,7 +1499,7 @@
           messages: [
             {
               sender: "admin",
-              text: "أهلاً بك في MoneyFlow. يمكنك إرسال صور التحقق من الشخص هنا وإرفاق صورة إثبات الإيداع على شبكة BEP20.",
+              text: "أهلاً بك في MoneyFlow. يمكنك إرسال صور التحقق من الشخص هنا أو عبر تيليجرام @MoneyFlow2o وإرفاق صورة إثبات الإيداع على شبكة BEP20.",
               time: new Date().toLocaleString("ar-SY")
             }
           ]
@@ -1284,7 +1510,10 @@
         state.session.isAdminLoggedIn = false;
         state.session.viewAsOthers = false;
         activeUserNav = "home";
-        addNotification("new_account", `حساب جديد: ${firstName} ${patronymic} ${lastName} (${phone})`, phone);
+        clearPendingReferralCode();
+
+        const refNote = referrerObj ? ` • بإحالة من: ${referrerObj.firstName} ${referrerObj.lastName}` : "";
+        addNotification("new_account", `حساب جديد: ${firstName} ${patronymic} ${lastName} (${phone})${refNote}`, phone);
         await saveState(true);
         showToast("تم إنشاء الحساب وفتح المزايا العامة");
         render();
@@ -1299,7 +1528,13 @@
       const isPreviewMode = Boolean(user.isPreviewOnly);
       const adminWallet = state.adminWalletBEP20 || ADMIN_BEP20_WALLET;
       const profitsAmt = Number(user.profitsBalance || 0);
+      const refBalanceAmt = Number(user.referralBalance || 0);
       const hideAdminCol = Boolean(state.hideAdminProfitShare);
+      const referralLink = getUserReferralLink(user);
+      const referredUsers = getReferredUsersList(user);
+      const confirmedReferralsCount = referredUsers.filter(ru =>
+        Boolean(state.processedReferralDeposits && state.processedReferralDeposits[`ref_first_deposit_${ru.id}`])
+      ).length;
 
       if (activeUserNav === "home") {
         root.innerHTML = `
@@ -1343,6 +1578,46 @@
                 <span>زيادة رأس المال</span>
               </button>
             </div>
+          </div>
+
+          <div class="card">
+            <div class="row-flex" style="justify-content:space-between;">
+              <div>
+                <h3>برنامج الإحالة (5%)</h3>
+                <p>احصل على <strong>5%</strong> من قيمة أول إيداع مؤكد (بحد أدنى <strong>${MIN_INVESTMENT_USDT} USDT</strong> على شبكة <strong>BEP20</strong>) لكل مستثمر يسجل عبر رابطك.</p>
+              </div>
+              <span class="pill pill-ok">مكافأة 5%</span>
+            </div>
+
+            <div class="card-sub">
+              <div class="stat-label">رابط الإحالة الخاص بك</div>
+              <div class="row-flex" style="margin-top:6px;">
+                <input type="text" class="mono" readonly value="${referralLink}" style="flex:1;" />
+                <button type="button" class="btn-primary btn-sm" id="copyReferralLinkBtn">نسخ الرابط</button>
+              </div>
+            </div>
+
+            <div class="grid-3" style="margin-top:10px;">
+              <div class="stat">
+                <div class="stat-label">عدد المُحالين</div>
+                <div class="stat-val">${referredUsers.length}</div>
+              </div>
+              <div class="stat">
+                <div class="stat-label">الإحالات المؤكدة</div>
+                <div class="stat-val">${confirmedReferralsCount}</div>
+              </div>
+              <div class="stat">
+                <div class="stat-label">رصيد مكافآت الإحالة</div>
+                <div class="stat-val" style="color:var(--ok);">${formatMoney(refBalanceAmt)}</div>
+              </div>
+            </div>
+
+            ${refBalanceAmt > 0 ? `
+              <div class="row-flex" style="margin-top:12px;">
+                <button type="button" class="btn-success btn-sm" id="reinvestReferralBtn">إضافة المكافأة إلى رأس المال</button>
+                <button type="button" class="btn-ghost btn-sm" id="withdrawReferralRedirectBtn">سحب المكافأة عبر BEP20</button>
+              </div>
+            ` : ""}
           </div>
 
           <div class="card">
@@ -1408,6 +1683,28 @@
           };
         });
 
+        const copyRefBtn = document.getElementById("copyReferralLinkBtn");
+        if (copyRefBtn) {
+          copyRefBtn.onclick = () => {
+            navigator.clipboard?.writeText(referralLink);
+            showToast("تم نسخ رابط الإحالة الخاص بك");
+          };
+        }
+
+        const reinvestRefBtn = document.getElementById("reinvestReferralBtn");
+        if (reinvestRefBtn) {
+          reinvestRefBtn.onclick = () => addReferralBalanceToCapital(user);
+        }
+
+        const withdrawRefBtn = document.getElementById("withdrawReferralRedirectBtn");
+        if (withdrawRefBtn) {
+          withdrawRefBtn.onclick = () => {
+            activeUserNav = "operations";
+            operationsFocusSection = "send";
+            render();
+          };
+        }
+
         const inlineProfitBtn = document.getElementById("inlineProfitToCapitalBtn");
         if (inlineProfitBtn) {
           inlineProfitBtn.onclick = () => addProfitsToCapital(user);
@@ -1434,12 +1731,13 @@
       if (activeUserNav === "operations") {
         const showDeposit = operationsFocusSection === "all" || operationsFocusSection === "deposit";
         const showSend = operationsFocusSection === "all" || operationsFocusSection === "send";
+        const totalWithdrawable = Number(user.profitsBalance || 0) + Number(user.referralBalance || 0);
 
         root.innerHTML = `
           ${showDeposit ? `
             <div class="card" id="depositSection">
               <h3>إيداع وتكبير رأس المال (BEP20 حصراً)</h3>
-              <p>الحد الأدنى للاستثمار <strong>${MIN_INVESTMENT_USDT} USDT</strong> حصراً على شبكة <strong>BEP20</strong>، ثم إرفاق صورة الإثبات للدعم بانتظار اعتماد الإدارة.</p>
+              <p>الحد الأدنى للاستثمار <strong>${MIN_INVESTMENT_USDT} USDT</strong> حصراً على شبكة <strong>BEP20</strong>، ويُعتمد الإيداع بعد تأكيد وصول المبلغ الفعلي لمحفظة الإدارة.</p>
 
               <div class="card-sub">
                 <div class="stat-label">الباقة المحددة حالياً</div>
@@ -1455,7 +1753,7 @@
               </div>
 
               <form id="proofForm" style="margin-top:12px;">
-                <label for="proofInput">إرفاق صورة إثبات الإيداع للدعم</label>
+                <label for="proofInput">إرفاق صورة إثبات الإيداع للدعم (أو إرسالها عبر تيليجرام <a href="${TELEGRAM_URL}" target="_blank" rel="noopener noreferrer" style="color:var(--gold);">@${TELEGRAM_HANDLE}</a>)</label>
                 <input type="file" id="proofInput" accept="image/*" required />
                 <button type="submit" class="btn-primary" style="margin-top:12px;">إرسال صورة الإثبات</button>
               </form>
@@ -1476,7 +1774,7 @@
               <h3>إرسال / المحفظة المستقبِلة (BEP20)</h3>
               ${!user.walletUnlocked ? `
                 <div class="alert alert-warn">
-                  ربط المحفظة المستقبِلة مقفل حالياً. يُفتح فقط بعد إتمام الإيداع وإرفاق الصورة واعتماد الإدارة.
+                  ربط المحفظة المستقبِلة مقفل حالياً. يُفتح فقط بعد إتمام الإيداع واعتماد الإدارة.
                 </div>
               ` : user.walletLocked ? `
                 <div class="alert alert-ok">
@@ -1486,10 +1784,21 @@
                   لتغيير المحفظة بعد القفل، تواصل مع الإدارة أو عبر حساب تيليجرام:
                   <a href="${TELEGRAM_URL}" target="_blank" rel="noopener noreferrer" style="color:var(--gold); font-weight:700;">@${TELEGRAM_HANDLE}</a>
                 </p>
+                <div class="card-sub">
+                  <div>الأرباح الموزّعة المتاحة: <strong>${formatMoney(user.profitsBalance)}</strong></div>
+                  <div style="margin-top:4px;">مكافآت الإحالة (5%) المتاحة: <strong>${formatMoney(user.referralBalance)}</strong></div>
+                  <div style="margin-top:4px; color:var(--ok);">إجمالي المتاح للسحب: <strong>${formatMoney(totalWithdrawable)}</strong></div>
+                </div>
                 <form id="sendFundsForm" style="margin-top:12px;">
-                  <label for="sendAmount">مبلغ الإرسال من الأرباح المتاحة (USDT - BEP20)</label>
+                  <label for="sendSourceSelect">مصدر السحب</label>
+                  <select id="sendSourceSelect">
+                    <option value="profits">الأرباح الموزّعة (${formatMoney(user.profitsBalance)})</option>
+                    <option value="referral">مكافآت الإحالة 5% (${formatMoney(user.referralBalance)})</option>
+                  </select>
+
+                  <label for="sendAmount">مبلغ الإرسال (USDT - BEP20)</label>
                   <input type="number" id="sendAmount" step="0.01" min="0.01" required />
-                  <button type="submit" class="btn-primary" style="margin-top:12px;" ${Number(user.profitsBalance || 0) <= 0 ? "disabled" : ""}>تأكيد الإرسال</button>
+                  <button type="submit" class="btn-primary" style="margin-top:12px;" ${totalWithdrawable <= 0 ? "disabled" : ""}>تأكيد الإرسال</button>
                 </form>
               ` : `
                 <form id="bindWalletForm">
@@ -1576,21 +1885,33 @@
         if (sendForm) {
           sendForm.addEventListener("submit", async (e) => {
             e.preventDefault();
+            const source = document.getElementById("sendSourceSelect")?.value || "profits";
             const amt = Number(document.getElementById("sendAmount").value);
             if (isNaN(amt) || amt <= 0) {
               showToast("يرجى إدخال مبلغ صحيح");
               return;
             }
-            if (amt > Number(user.profitsBalance || 0)) {
-              showToast("المبلغ يتجاوز الأرباح المتاحة");
-              return;
+
+            if (source === "referral") {
+              if (amt > Number(user.referralBalance || 0)) {
+                showToast("المبلغ يتجاوز رصيد مكافآت الإحالة المتاح");
+                return;
+              }
+              user.referralBalance = Number((Number(user.referralBalance || 0) - amt).toFixed(2));
+            } else {
+              if (amt > Number(user.profitsBalance || 0)) {
+                showToast("المبلغ يتجاوز الأرباح المتاحة");
+                return;
+              }
+              user.profitsBalance = Number((Number(user.profitsBalance || 0) - amt).toFixed(2));
             }
+
             const ledgerId = "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
-            user.profitsBalance = Number(user.profitsBalance || 0) - amt;
+            const kindLabel = source === "referral" ? "طلب سحب مكافأة إحالة (5%)" : "طلب سحب أرباح";
             user.ledger = user.ledger || [];
             user.ledger.unshift({
               id: ledgerId,
-              kind: "طلب سحب أرباح",
+              kind: kindLabel,
               network: "BEP20",
               amount: amt,
               status: "قيد السحب",
@@ -1599,7 +1920,7 @@
             if (!isPreviewMode) {
               addNotification(
                 "send_request",
-                `طلب سحب أرباح (${formatMoney(amt)}) من ${user.firstName} ${user.lastName} إلى محفظته: ${user.recipientWallet}`,
+                `${kindLabel} (${formatMoney(amt)}) من ${user.firstName} ${user.lastName} إلى محفظته: ${user.recipientWallet}`,
                 user.phone,
                 { ledgerId, amount: amt }
               );
@@ -1617,7 +1938,7 @@
             <div class="row-flex" style="justify-content:space-between;">
               <div>
                 <h3>المحادثة المباشرة مع الإدارة وطلب التحقق</h3>
-                <p>أرسل طلب التحقق أو صور التحقق من الشخص أو استفسارك بخصوص حسابك.</p>
+                <p>أرسل طلب التحقق أو صور التحقق من الشخص هنا أو عبر تيليجرام <a href="${TELEGRAM_URL}" target="_blank" rel="noopener noreferrer" style="color:var(--gold); font-weight:700;">@${TELEGRAM_HANDLE}</a>.</p>
               </div>
               <span class="pill ${user.verificationStatus === "موثق" ? "pill-ok" : "pill-warn"}">${user.verificationStatus}</span>
             </div>
@@ -1727,11 +2048,49 @@
               <div>حالة التحقق: <strong>${user.verificationStatus}</strong></div>
               <div style="margin-top:6px;">حالة الإيداع: <strong>${user.depositStatus}</strong></div>
               <div style="margin-top:6px;">الشبكة المعتمدة: <strong class="mono">BEP20</strong></div>
+              <div style="margin-top:6px;">إجمالي مكافآت الإحالة المكتسبة (5%): <strong>${formatMoney(user.totalReferralEarned)}</strong></div>
+            </div>
+
+            <div class="card-sub">
+              <div class="stat-label">رابط الإحالة الخاص بك</div>
+              <div class="row-flex" style="margin-top:6px;">
+                <input type="text" class="mono" readonly value="${referralLink}" style="flex:1;" />
+                <button type="button" class="btn-primary btn-sm" id="profileCopyRefBtn">نسخ الرابط</button>
+              </div>
             </div>
           </div>
 
           <div class="card">
-            <h3>سجل الإيداع والسحب</h3>
+            <h3>المُحالون عبر رابطك (${referredUsers.length})</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>المستثمر المُحال</th>
+                    <th>حالة الإيداع</th>
+                    <th>مكافأة 5%</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${referredUsers.length === 0 ? `
+                    <tr><td colspan="3" style="text-align:center; color:var(--muted);">لم يسجل أي مستثمر عبر رابط إحالتك بعد.</td></tr>
+                  ` : referredUsers.map(ru => {
+                    const rewardEntry = state.processedReferralDeposits?.[`ref_first_deposit_${ru.id}`];
+                    return `
+                      <tr>
+                        <td><strong>${ru.firstName} ${ru.lastName}</strong></td>
+                        <td><span class="pill ${ru.depositStatus === "معتمد" ? "pill-ok" : "pill-warn"}">${ru.depositStatus}</span></td>
+                        <td>${rewardEntry ? `<span class="pill pill-ok">+${formatMoney(rewardEntry.rewardAmountUSDT)}</span>` : `<span class="pill pill-muted">بانتظار تأكيد الإيداع</span>`}</td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>سجل العمليات والأرباح</h3>
             <div class="table-wrap">
               <table>
                 <thead>
@@ -1745,13 +2104,13 @@
                 </thead>
                 <tbody>
                   ${userLedger.length === 0 ? `
-                    <tr><td colspan="5" style="text-align:center; color:var(--muted);">لا توجد عمليات إيداع أو سحب مسجلة بعد.</td></tr>
+                    <tr><td colspan="5" style="text-align:center; color:var(--muted);">لا توجد عمليات مسجلة بعد.</td></tr>
                   ` : userLedger.map(item => `
                     <tr>
                       <td><strong>${item.kind}</strong></td>
                       <td class="mono">${item.network || "BEP20"}</td>
                       <td>${formatMoney(item.amount)}</td>
-                      <td><span class="pill ${item.status === "معتمد" || item.status === "مكتمل" || item.status === "موزّع" ? "pill-ok" : "pill-warn"}">${item.status}</span></td>
+                      <td><span class="pill ${item.status === "معتمد" || item.status === "مكتمل" || item.status === "موزّع" || item.status === "مؤكدة" ? "pill-ok" : "pill-warn"}">${item.status}</span></td>
                       <td>${item.time}</td>
                     </tr>
                   `).join("")}
@@ -1760,6 +2119,14 @@
             </div>
           </div>
         `;
+
+        const pCopyBtn = document.getElementById("profileCopyRefBtn");
+        if (pCopyBtn) {
+          pCopyBtn.onclick = () => {
+            navigator.clipboard?.writeText(referralLink);
+            showToast("تم نسخ رابط الإحالة");
+          };
+        }
       }
     }
 
@@ -1773,13 +2140,14 @@
       const activeProofs = publicUsers.filter(u => hasActiveDepositProof(u)).length;
       const totalCapital = getTotalCapital();
       const unreadNotifs = state.notifications.filter(n => !n.readByAdmin).length;
+      const referralRewardsList = Array.isArray(state.referralRewards) ? state.referralRewards : [];
 
       root.innerHTML = `
         <div class="card">
           <div class="row-flex" style="justify-content:space-between;">
             <div>
               <h2>لوحة الإدارة — MoneyFlow</h2>
-              <p>سجل المستخدمين النشط، التحقق، إثباتات الإيداع (BEP20)، وتوزيع الأرباح (70% للمستثمرين / 30% للإدارة).</p>
+              <p>سجل المستخدمين النشط، التحقق، إثباتات الإيداع (BEP20)، الإحالات (5%)، وتوزيع الأرباح (70% للمستثمرين / 30% للإدارة).</p>
             </div>
             <span class="pill pill-ok">وضع الإدارة نشط</span>
           </div>
@@ -1807,6 +2175,7 @@
         <div class="tabs">
           <button type="button" class="tab-btn ${activeAdminTab === "users" ? "active" : ""}" data-atab="users">سجل المستخدمين (${totalUsers})</button>
           <button type="button" class="tab-btn ${activeAdminTab === "notifications" ? "active" : ""}" data-atab="notifications">التنبيهات (${unreadNotifs})</button>
+          <button type="button" class="tab-btn ${activeAdminTab === "referrals" ? "active" : ""}" data-atab="referrals">الإحالات 5% (${referralRewardsList.length})</button>
           <button type="button" class="tab-btn ${activeAdminTab === "profits" ? "active" : ""}" data-atab="profits">توزيع الأرباح</button>
           <button type="button" class="tab-btn ${activeAdminTab === "settings" ? "active" : ""}" data-atab="settings">المحفظة والمزامنة</button>
         </div>
@@ -1835,7 +2204,7 @@
                     <th>الهاتف</th>
                     <th>التحقق وصور الشخص</th>
                     <th>إثبات الإيداع</th>
-                    <th>رأس المال / الأرباح</th>
+                    <th>رأس المال / الأرباح / الإحالة</th>
                     <th>المحفظة المستقبِلة</th>
                     <th>إجراءات</th>
                   </tr>
@@ -1846,9 +2215,16 @@
                   ` : publicUsers.map(u => {
                     const isDepositApproved = u.depositStatus === "معتمد" && u.walletUnlocked;
                     const pendingWithdraw = hasPendingWithdrawal(u);
+                    const referrerObj = u.referredBy ? findReferrerByCode(u.referredBy) : null;
+                    const refRewardPaid = Boolean(state.processedReferralDeposits?.[`ref_first_deposit_${u.id}`]);
+                    const canAwardReferralNow = Boolean(referrerObj) && isDepositApproved && Number(u.capital || 0) >= MIN_INVESTMENT_USDT && !refRewardPaid;
+
                     return `
                       <tr>
-                        <td><strong>${u.firstName} ${u.patronymic} ${u.lastName}</strong></td>
+                        <td>
+                          <strong>${u.firstName} ${u.patronymic} ${u.lastName}</strong>
+                          ${referrerObj ? `<div style="font-size:0.76rem; color:var(--gold); margin-top:3px;">مُحال من: ${referrerObj.firstName} ${referrerObj.lastName}</div>` : ""}
+                        </td>
                         <td class="mono">${u.phone}</td>
                         <td>
                           <div><span class="pill ${u.verificationStatus === "موثق" ? "pill-ok" : "pill-warn"}">${u.verificationStatus}</span></div>
@@ -1872,6 +2248,8 @@
                         <td>
                           <div>رأس المال: <strong>${formatMoney(u.capital)}</strong></div>
                           <div style="font-size:0.8rem; color:var(--muted);">الأرباح: ${formatMoney(u.profitsBalance)}</div>
+                          <div style="font-size:0.8rem; color:var(--ok);">مكافآت الإحالة: ${formatMoney(u.referralBalance)}</div>
+                          ${refRewardPaid ? `<div style="margin-top:3px;"><span class="pill pill-ok">مكافأة 5% مصروفة</span></div>` : ""}
                           ${pendingWithdraw ? `<div style="margin-top:4px;"><span class="pill pill-warn">يوجد طلب سحب: قيد السحب</span></div>` : ""}
                         </td>
                         <td class="mono" style="font-size:0.8rem;">
@@ -1882,6 +2260,7 @@
                             <button type="button" class="btn-success btn-sm" data-verify="${u.id}" ${u.verificationStatus === "موثق" ? "disabled" : ""}>${u.verificationStatus === "موثق" ? "موثق" : "توثيق"}</button>
                             <button type="button" class="btn-primary btn-sm" data-approve="${u.id}" ${isDepositApproved ? "disabled" : ""}>${isDepositApproved ? "الإيداع معتمد والمحفظة مفتوحة" : "اعتماد إيداع وفتح المحفظة"}</button>
                             <button type="button" class="btn-ghost btn-sm" data-edit-balance="${u.id}">تعديل الرصيد</button>
+                            ${canAwardReferralNow ? `<button type="button" class="btn-success btn-sm" data-award-ref="${u.id}">صرف مكافأة إحالة 5%</button>` : ""}
                             ${pendingWithdraw ? `<button type="button" class="btn-success btn-sm" data-complete-withdraw="${u.id}">تأكيد الإرسال للمحفظة</button>` : ""}
                             ${u.walletLocked ? `<button type="button" class="btn-ghost btn-sm" data-unlock="${u.id}">إعادة فتح المحفظة</button>` : ""}
                           </div>
@@ -1931,8 +2310,31 @@
               text: "تم اعتماد الإيداع وفتح ربط المحفظة المستقبِلة على شبكة BEP20.",
               time: new Date().toLocaleString("ar-SY")
             });
+
+            // إذا كان رأس المال الفعلي مدخلاً مسبقاً (>= 200 USDT) تُصرف مكافأة 5% تلقائياً بدون تكرار
+            const refResult = awardReferralBonusIfEligible(u, Number(u.capital || 0));
+
             await saveState(true);
-            showToast("تم اعتماد الإيداع وفتح المحفظة بضغطة واحدة دون زيادة الرصيد");
+            if (refResult.awarded) {
+              showToast(`تم اعتماد الإيداع وصرف مكافأة إحالة ${formatMoney(refResult.rewardAmount)} للمُحيل`);
+            } else {
+              showToast("تم اعتماد الإيداع وفتح المحفظة بضغطة واحدة دون زيادة الرصيد");
+            }
+            render();
+          };
+        });
+
+        body.querySelectorAll("[data-award-ref]").forEach(btn => {
+          btn.onclick = async () => {
+            const u = state.users.find(x => x.id === btn.getAttribute("data-award-ref"));
+            if (!u) return;
+            const res = awardReferralBonusIfEligible(u, Number(u.capital || 0));
+            if (!res.awarded) {
+              showToast("المكافأة مصروفة مسبقاً أو شروط الإيداع المؤكد (≥ 200 USDT) غير مكتملة");
+              return;
+            }
+            await saveState(true);
+            showToast(`تم صرف مكافأة إحالة ${formatMoney(res.rewardAmount)} للمُحيل ${res.referrerName}`);
             render();
           };
         });
@@ -1986,6 +2388,7 @@
                 const canReply = Boolean(n.targetPhone);
                 const isOpen = openReplyNotifId === n.id;
                 const targetUser = canReply ? state.users.find(u => u.phone === n.targetPhone) : null;
+                const hasVerifyPhoto = Boolean(targetUser && targetUser.verificationPhotoDataUrl);
                 const isWithdrawReq = n.type === "send_request" && targetUser && Array.isArray(targetUser.ledger) &&
                   targetUser.ledger.some(item => item && item.status === "قيد السحب" && (!n.ledgerId || item.id === n.ledgerId));
                 return `
@@ -1994,15 +2397,27 @@
                       <strong>${n.message}</strong>
                       <div class="row-flex">
                         <span class="pill ${n.readByAdmin ? "pill-muted" : "pill-warn"}">${n.readByAdmin ? "مقروء" : "جديد"}</span>
+                        ${hasVerifyPhoto ? `<button type="button" class="btn-ghost btn-sm" data-view-verify-phone="${n.targetPhone}">عرض صورة التحقق</button>` : ""}
                         ${isWithdrawReq ? `<button type="button" class="btn-success btn-sm" data-send-withdraw-phone="${n.targetPhone}" data-send-withdraw-lid="${n.ledgerId || ""}">تأكيد إرسال السحب</button>` : ""}
                         ${canReply ? `<button type="button" class="btn-primary btn-sm" data-toggle-reply="${n.id}">${isOpen ? "إغلاق الرد" : "رد"}</button>` : ""}
                       </div>
                     </div>
+                    ${hasVerifyPhoto ? `
+                      <div class="row-flex" style="margin-top:8px;">
+                        <img src="${targetUser.verificationPhotoDataUrl}" class="proof-thumb" data-view-verify-phone="${n.targetPhone}" alt="صورة التحقق" />
+                        <span style="font-size:0.8rem; color:var(--muted);">صورة التحقق من الشخص — <strong>${targetUser.firstName} ${targetUser.lastName}</strong></span>
+                      </div>
+                    ` : ""}
                     <div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">${n.createdAt}${n.targetPhone ? ` • <span class="mono">${n.targetPhone}</span>` : ""}</div>
 
                     ${canReply && isOpen ? `
                       <form class="notif-reply-form" data-reply-phone="${n.targetPhone}" data-reply-nid="${n.id}" style="margin-top:10px;">
                         ${targetUser ? `<div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">إرسال رد مباشر إلى محادثة: <strong>${targetUser.firstName} ${targetUser.lastName}</strong></div>` : ""}
+                        <div class="row-flex" style="margin-bottom:8px;">
+                          ${QUICK_ADMIN_REPLIES.map((qr, i) => `
+                            <button type="button" class="btn-ghost btn-sm" data-quick-reply="${i}">${qr.label}</button>
+                          `).join("")}
+                        </div>
                         <div class="row-flex">
                           <input type="text" class="notif-reply-input" placeholder="اكتب ردك على المستثمر هنا..." required style="flex:1;" />
                           <button type="submit" class="btn-success btn-sm">إرسال الرد</button>
@@ -2021,6 +2436,16 @@
           await saveState(true);
           render();
         };
+
+        body.querySelectorAll("[data-view-verify-phone]").forEach(el => {
+          el.onclick = () => {
+            const phone = el.getAttribute("data-view-verify-phone");
+            const u = state.users.find(x => x.phone === phone);
+            if (u && u.verificationPhotoDataUrl) {
+              openImageModal(u.verificationPhotoDataUrl, `صورة التحقق من الشخص — ${u.firstName} ${u.lastName}`);
+            }
+          };
+        });
 
         body.querySelectorAll("[data-send-withdraw-phone]").forEach(btn => {
           btn.onclick = async () => {
@@ -2054,6 +2479,17 @@
         });
 
         body.querySelectorAll(".notif-reply-form").forEach(form => {
+          form.querySelectorAll("[data-quick-reply]").forEach(qBtn => {
+            qBtn.onclick = () => {
+              const idx = Number(qBtn.getAttribute("data-quick-reply"));
+              const inp = form.querySelector(".notif-reply-input");
+              if (inp && QUICK_ADMIN_REPLIES[idx]) {
+                inp.value = QUICK_ADMIN_REPLIES[idx].text;
+                inp.focus();
+              }
+            };
+          });
+
           form.addEventListener("submit", async (e) => {
             e.preventDefault();
             const phone = form.getAttribute("data-reply-phone");
@@ -2075,121 +2511,4 @@
               time: new Date().toLocaleString("ar-SY")
             });
 
-            const notifObj = state.notifications.find(x => x.id === nid);
-            if (notifObj) notifObj.readByAdmin = true;
-
-            openReplyNotifId = null;
-            await saveState(true);
-            showToast(`تم إرسال ردك إلى ${u.firstName} ${u.lastName}`);
-            render();
-          });
-        });
-      }
-
-      if (activeAdminTab === "profits") {
-        const totalCap = getTotalCapital();
-        body.innerHTML = `
-          <div class="card">
-            <h3>توزيع الأرباح (70% للمستثمرين / 30% للإدارة)</h3>
-            <p>إجمالي رأس المال المعتمد حالياً: <strong>${formatMoney(totalCap)}</strong> — تُقسّم حصة المستثمرين (70%) تلقائياً بحسب نسبة رأس المال وتُدرج في سجل المستثمر كـ <strong>استلام أرباح</strong>.</p>
-
-            <div class="card-sub">
-              <label style="margin:0; display:flex; align-items:center; gap:8px; cursor:pointer;">
-                <input type="checkbox" id="toggleHideAdminShare" ${state.hideAdminProfitShare ? "checked" : ""} style="width:auto;" />
-                <span>إخفاء حصة الإدارة (30%) من واجهات العرض وسجل التوزيعات</span>
-              </label>
-            </div>
-
-            <form id="profitDistForm" style="margin-top:12px;">
-              <label for="profitAmount">إجمالي مبلغ الأرباح المراد توزيعه (USDT)</label>
-              <input type="number" id="profitAmount" step="0.01" min="0.01" required />
-              <button type="submit" class="btn-success" style="margin-top:12px;" ${totalCap <= 0 ? "disabled" : ""}>توزيع الأرباح (70% / 30%)</button>
-            </form>
-          </div>
-        `;
-
-        document.getElementById("toggleHideAdminShare").addEventListener("change", async (e) => {
-          state.hideAdminProfitShare = Boolean(e.target.checked);
-          await saveState(true);
-          showToast(state.hideAdminProfitShare ? "تم تفعيل إخفاء حصة الإدارة" : "تم إظهار حصة الإدارة");
-          render();
-        });
-
-        const form = document.getElementById("profitDistForm");
-        if (form) {
-          form.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            const amount = Number(document.getElementById("profitAmount").value);
-            if (isNaN(amount) || amount <= 0 || totalCap <= 0) return;
-
-            const nowStr = new Date().toLocaleString("ar-SY");
-            const investorsPool = amount * INVESTOR_PROFIT_RATIO;
-            const adminPool = amount * ADMIN_PROFIT_RATIO;
-            const shares = [];
-
-            state.users.forEach(u => {
-              const cap = Number(u.capital || 0);
-              const pct = (cap / totalCap) * 100;
-              const userProfit = (cap / totalCap) * investorsPool;
-              u.profitsBalance = Number(u.profitsBalance || 0) + userProfit;
-              if (userProfit > 0) {
-                u.ledger = Array.isArray(u.ledger) ? u.ledger : [];
-                u.ledger.unshift({
-                  id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-                  kind: "استلام أرباح",
-                  network: "BEP20",
-                  amount: userProfit,
-                  status: "موزّع",
-                  time: nowStr
-                });
-              }
-              shares.push({ phone: u.phone, sharePercent: pct, amount: userProfit });
-            });
-
-            state.profitDistributions.unshift({
-              id: "dist_" + Date.now(),
-              totalAmount: amount,
-              investorsAmount: investorsPool,
-              adminAmount: adminPool,
-              createdAt: nowStr,
-              shares
-            });
-
-            await saveState(true);
-            showToast(`تم توزيع ${formatMoney(amount)} وتسجيل «استلام أرباح» في سجل المستثمرين`);
-            render();
-          });
-        }
-      }
-
-      if (activeAdminTab === "settings") {
-        body.innerHTML = `
-          <div class="card">
-            <h3>إعدادات المحفظة (BEP20) والمزامنة السحابية</h3>
-            <div class="alert alert-ok">
-              المزامنة السحابية المباشرة مفعّلة عبر Firebase Firestore (<code>platform_state/main</code> — مشروع <code>moneyflow-95416</code>).
-            </div>
-            <form id="settingsForm" style="margin-top:12px;">
-              <label for="walletSetting">عنوان محفظة الإدارة (BEP20 حصراً)</label>
-              <input type="text" id="walletSetting" class="mono" value="${state.adminWalletBEP20 || ADMIN_BEP20_WALLET}" required />
-
-              <button type="submit" class="btn-primary" style="margin-top:12px;">حفظ ومزامنة المحفظة</button>
-            </form>
-          </div>
-        `;
-
-        document.getElementById("settingsForm").addEventListener("submit", async (e) => {
-          e.preventDefault();
-          state.adminWalletBEP20 = document.getElementById("walletSetting").value.trim() || ADMIN_BEP20_WALLET;
-          state.adminWallet = state.adminWalletBEP20;
-          await saveState(true);
-          showToast("تم حفظ عنوان المحفظة ومزامنته سحابياً");
-          render();
-        });
-      }
-    }
-
-    render();
-  </script>
-</body>
-</html>
+            const notifObj = st
