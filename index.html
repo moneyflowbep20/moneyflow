@@ -1187,7 +1187,6 @@
         time: new Date().toLocaleString("ar-SY")
       });
 
-      // احتساب مكافأة الإحالة 5% تلقائياً إذا كان الإيداع معتمداً ورأس المال >= 200 USDT ولم تُصرف مسبقاً
       const refResult = awardReferralBonusIfEligible(u, newCap);
 
       editingBalanceUserId = null;
@@ -1464,7 +1463,6 @@
           return;
         }
 
-        // التحقق من المُحيل ومنع إحالة النفس
         let validReferrerId = "";
         let referrerObj = null;
         if (rawRefInput && rawRefInput !== phone && rawRefInput !== ADMIN_PHONE) {
@@ -2311,7 +2309,6 @@
               time: new Date().toLocaleString("ar-SY")
             });
 
-            // إذا كان رأس المال الفعلي مدخلاً مسبقاً (>= 200 USDT) تُصرف مكافأة 5% تلقائياً بدون تكرار
             const refResult = awardReferralBonusIfEligible(u, Number(u.capital || 0));
 
             await saveState(true);
@@ -2511,4 +2508,11 @@
               time: new Date().toLocaleString("ar-SY")
             });
 
-            const notifObj = st
+            const notifObj = state.notifications.find(n => n.id === nid);
+            if (notifObj) notifObj.readByAdmin = true;
+
+            openReplyNotifId = null;
+            await saveState(true);
+            showToast("تم إرسال الرد إلى المستثمر");
+            render();
+          }
