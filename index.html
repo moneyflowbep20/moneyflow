@@ -117,7 +117,7 @@
       margin-top: 10px;
     }
 
-    h1, h2, h3 {
+    h1, h2, h3, h4 {
       font-weight: 700;
       margin-bottom: 8px;
     }
@@ -232,9 +232,9 @@
     }
 
     .signal-box {
-      margin-top: 12px;
+      margin-top: 10px;
       background: var(--surface-2);
-      border: 1px solid var(--border);
+      border: 1px solid rgba(59, 130, 246, 0.35);
       border-radius: 14px;
       padding: 14px;
     }
@@ -665,10 +665,12 @@
     const INVESTMENT_PACKAGES = [200, 500, 750, 1000, 1500, 2000];
     const INVESTOR_PROFIT_RATIO = 0.70;
     const ADMIN_PROFIT_RATIO = 0.30;
-    const STORAGE_KEY = "moneyflow_platform_final_v6";
+    const SIGNAL_WINDOW_MINUTES = 5;       // مدة ظهور زر نسخ الصفقة: 5 دقائق
+    const SIGNAL_RESULT_DELAY_MS = 30 * 60 * 1000; // ظهور النتيجة بعد 30 دقيقة
+    const STORAGE_KEY = "moneyflow_platform_final_v8";
     const PENDING_REF_KEY = "moneyflow_pending_ref_v1";
 
-    // مواعيد نزول نسخ الصفقة اليومية: 11:00، 16:30 (4 ونصف)، 19:00 (7)
+    // مواعيد نزول نسخ الصفقة اليومية: 11:00، 4:30، 7:00 (لمدة 5 دقائق لكل موعد)
     const SIGNAL_SLOTS = [
       { id: "slot_1100", label: "الساعة 11:00", hour: 11, minute: 0 },
       { id: "slot_1630", label: "الساعة 4:30", hour: 16, minute: 30 },
@@ -700,16 +702,46 @@
     const db = getFirestore(app);
     const platformMainRef = doc(db, "platform_state", "main");
 
+    function getDayKey(ms = Date.now()) {
+      const d = new Date(ms);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
     function getActiveTradeSignalSlot(now = new Date()) {
       const currentMinutes = now.getHours() * 60 + now.getMinutes();
       for (const slot of SIGNAL_SLOTS) {
         const slotMinutes = slot.hour * 60 + slot.minute;
-        // يظهر زر نسخ الصفقة عند حلول الموعد المحدد ولمدة 30 دقيقة كنافذة صفقة نشطة
-        if (currentMinutes >= slotMinutes && currentMinutes < slotMinutes + 30) {
+        if (currentMinutes >= slotMinutes && currentMinutes < slotMinutes + SIGNAL_WINDOW_MINUTES) {
           return slot;
         }
       }
       return null;
+    }
+
+    function hasAlreadyCopiedSlotToday(user, slotId, nowMs = Date.now()) {
+      if (!user || !slotId || !Array.isArray(user.copiedTrades)) return false;
+      const todayKey = getDayKey(nowMs);
+      return user.copiedTrades.some(t => t && t.slotId === slotId && (t.dayKey === todayKey || getDayKey(Number(t.copiedAtMs || 0)) === todayKey));
+    }
+
+    function getEvaluatedTradeRecord(rec, nowMs = Date.now()) {
+      const copiedAtMs = Number(rec?.copiedAtMs || 0);
+      const elapsedMs = Math.max(0, nowMs - copiedAtMs);
+      const isReady = copiedAtMs > 0 && elapsedMs >= SIGNAL_RESULT_DELAY_MS;
+      if (!isReady) {
+        const remMins = Math.max(1, Math.ceil((SIGNAL_RESULT_DELAY_MS - elapsedMs) / 60000));
+        return {
+          ...rec,
+          isResultReady: false,
+          resultLabel: `بانتظار النتيجة (${remMins} د)`
+        };
+      }
+      const outcomeText = rec.outcomeLabel || (state.hasLiquidityDeficit ? "خسارة (عجز مالي)" : "ناجحة (بانتظار التوزيع المعتمد)");
+      return {
+        ...rec,
+        isResultReady: true,
+        resultLabel: outcomeText
+      };
     }
 
     function captureReferralFromUrl() {
@@ -741,7 +773,8 @@
       adminWalletBEP20: ADMIN_BEP20_WALLET,
       adminWallet: ADMIN_BEP20_WALLET,
       hideAdminProfitShare: false,
-      activeTradeCopyText: "MoneyFlow — صفقة BEP20 (1%)",
+      hasLiquidityDeficit: false,
+      activeTradeCopyText: "XAU/USD | BUY",
       session: {
         currentPhone: null,
         isAdminLoggedIn: false,
@@ -771,6 +804,7 @@
       walletUnlocked: true,
       walletLocked: true,
       isPreviewOnly: true,
+      copiedTrades: [],
       ledger: [],
       messages: [
         {
@@ -811,6 +845,7 @@
           referralBalance: Number(u.referralBalance || 0),
           totalReferralEarned: Number(u.totalReferralEarned || 0),
           referredBy: String(u.referredBy || "").trim(),
+          copiedTrades: Array.isArray(u.copiedTrades) ? u.copiedTrades : [],
           ledger: Array.isArray(u.ledger) ? u.ledger : [],
           messages: Array.isArray(u.messages) ? u.messages : []
         }));
@@ -825,7 +860,8 @@
         adminWalletBEP20: parsed.adminWalletBEP20 || parsed.adminWallet || ADMIN_BEP20_WALLET,
         adminWallet: parsed.adminWalletBEP20 || parsed.adminWallet || ADMIN_BEP20_WALLET,
         hideAdminProfitShare: Boolean(parsed.hideAdminProfitShare),
-        activeTradeCopyText: String(parsed.activeTradeCopyText || "MoneyFlow — صفقة BEP20").trim(),
+        hasLiquidityDeficit: Boolean(parsed.hasLiquidityDeficit),
+        activeTradeCopyText: String(parsed.activeTradeCopyText || "XAU/USD | BUY").trim(),
         session: {
           currentPhone: keepLocalSession ? (localSession.currentPhone ?? parsedSession.currentPhone ?? null) : (parsedSession.currentPhone ?? null),
           isAdminLoggedIn: keepLocalSession ? Boolean(localSession.isAdminLoggedIn) : Boolean(parsedSession.isAdminLoggedIn),
@@ -859,7 +895,8 @@
         adminWalletBEP20: currentState.adminWalletBEP20 || ADMIN_BEP20_WALLET,
         adminWallet: currentState.adminWalletBEP20 || ADMIN_BEP20_WALLET,
         hideAdminProfitShare: Boolean(currentState.hideAdminProfitShare),
-        activeTradeCopyText: String(currentState.activeTradeCopyText || "MoneyFlow — صفقة BEP20").trim(),
+        hasLiquidityDeficit: Boolean(currentState.hasLiquidityDeficit),
+        activeTradeCopyText: String(currentState.activeTradeCopyText || "XAU/USD | BUY").trim(),
         users: cloudUsers,
         notifications: Array.isArray(currentState.notifications) ? currentState.notifications : [],
         profitDistributions: Array.isArray(currentState.profitDistributions) ? currentState.profitDistributions : [],
@@ -1484,6 +1521,7 @@
           recipientWallet: "",
           walletUnlocked: false,
           walletLocked: false,
+          copiedTrades: [],
           ledger: [],
           messages: [{
             sender: "admin",
@@ -1520,7 +1558,10 @@
         Boolean(state.processedReferralDeposits && state.processedReferralDeposits[`ref_first_deposit_${ru.id}`])
       ).length;
       const isReferrerDeposited = user.depositStatus === "معتمد" && Number(user.capital || 0) >= MIN_INVESTMENT_USDT;
-      const activeSlot = getActiveTradeSignalSlot(new Date());
+      const nowObj = new Date();
+      const activeSlot = getActiveTradeSignalSlot(nowObj);
+      const alreadyCopiedActiveSlot = activeSlot ? hasAlreadyCopiedSlotToday(user, activeSlot.id, nowObj.getTime()) : false;
+      const showCopyTradeButton = Boolean(activeSlot && !alreadyCopiedActiveSlot);
 
       if (activeUserNav === "home") {
         root.innerHTML = `
@@ -1548,18 +1589,6 @@
                 <span>• الشبكة: <strong class="mono">BEP20</strong></span>
               </div>
             </div>
-
-            ${activeSlot ? `
-              <div class="signal-box">
-                <div class="row-flex" style="justify-content:space-between;">
-                  <strong>صفقة التوقيت المعتمد (${activeSlot.label})</strong>
-                  <span class="pill pill-ok">متاحة الآن</span>
-                </div>
-                <button type="button" class="btn-primary" id="copyTradeBtn" style="width:100%; margin-top:10px;">
-                  نسخ الصفقة
-                </button>
-              </div>
-            ` : ""}
 
             <div class="action-tiles">
               <button type="button" class="action-tile" id="goDepositTile"><span>إيداع</span></button>
@@ -1614,14 +1643,6 @@
           </div>
         `;
 
-        document.getElementById("copyTradeBtn")?.addEventListener("click", async () => {
-          const textToCopy = state.activeTradeCopyText || `MoneyFlow — ${activeSlot.label}`;
-          try {
-            await navigator.clipboard?.writeText(textToCopy);
-          } catch {}
-          showToast("تم النسخ بنجاح");
-        });
-
         document.querySelectorAll("[data-pkg]").forEach(btn => {
           btn.onclick = () => {
             selectedPackageAmount = Number(btn.getAttribute("data-pkg"));
@@ -1641,8 +1662,64 @@
         const showDeposit = operationsFocusSection === "all" || operationsFocusSection === "deposit";
         const showSend = operationsFocusSection === "all" || operationsFocusSection === "send";
         const totalWithdrawable = Number(user.profitsBalance || 0) + Number(user.referralBalance || 0);
+        const rawTrades = Array.isArray(user.copiedTrades) ? user.copiedTrades : [];
+        const evaluatedTrades = rawTrades.map(t => getEvaluatedTradeRecord(t, Date.now()));
 
         root.innerHTML = `
+          <div class="card" id="signalsSection">
+            <div class="row-flex" style="justify-content:space-between;">
+              <div>
+                <h3>نسخ الصفقة وسجل الصفقات</h3>
+                <p>تظهر عبارة <strong>نسخ الصفقة</strong> لمدة <strong>5 دقائق</strong> عند المواعيد: <strong>11:00</strong>، <strong>4:30</strong>، <strong>7:00</strong>، وتختفي عند الضغط أو عند انتهاء الدقائق الخمس، وتظهر النتيجة في السجل بعد <strong>30 دقيقة</strong>.</p>
+              </div>
+              <span class="pill pill-muted">5 د / نتيجة بعد 30 د</span>
+            </div>
+
+            ${showCopyTradeButton ? `
+              <div class="signal-box">
+                <div class="row-flex" style="justify-content:space-between;">
+                  <strong>صفقة الموعد الحالي (${activeSlot.label})</strong>
+                  <span class="pill pill-ok">نافذة 5 دقائق</span>
+                </div>
+                <button type="button" class="btn-primary" id="copyTradeBtn" style="width:100%; margin-top:10px;">
+                  نسخ الصفقة
+                </button>
+              </div>
+            ` : ""}
+
+            <div style="margin-top:14px;">
+              <h4>سجل الصفقات</h4>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>الموعد</th>
+                      <th>الصفقة</th>
+                      <th>وقت النسخ</th>
+                      <th>النتيجة (بعد 30 دقيقة)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${evaluatedTrades.length === 0 ? `
+                      <tr><td colspan="4" style="text-align:center; color:var(--muted);">لا توجد صفقات منسوخة في السجل بعد.</td></tr>
+                    ` : evaluatedTrades.map(tr => `
+                      <tr>
+                        <td><strong>${tr.slotLabel}</strong></td>
+                        <td class="mono">${tr.tradeText}</td>
+                        <td>${tr.copiedAtLabel}</td>
+                        <td>
+                          <span class="pill ${tr.isResultReady ? (tr.resultLabel.includes("خسارة") ? "pill-warn" : "pill-ok") : "pill-muted"}">
+                            ${tr.resultLabel}
+                          </span>
+                        </td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
           ${showDeposit ? `
             <div class="card" id="depositSection">
               <h3>إيداع وتكبير رأس المال (BEP20 حصراً)</h3>
@@ -1702,6 +1779,43 @@
             </div>
           ` : ""}
         `;
+
+        document.getElementById("copyTradeBtn")?.addEventListener("click", async () => {
+          const checkNow = new Date();
+          const currentSlot = getActiveTradeSignalSlot(checkNow);
+          if (!currentSlot || hasAlreadyCopiedSlotToday(user, currentSlot.id, checkNow.getTime()) || isActionBusy) {
+            render();
+            return;
+          }
+          isActionBusy = true;
+          try {
+            const textToCopy = state.activeTradeCopyText || "XAU/USD | BUY";
+            try {
+              await navigator.clipboard?.writeText(textToCopy);
+            } catch {}
+
+            const nowMs = checkNow.getTime();
+            user.copiedTrades = Array.isArray(user.copiedTrades) ? user.copiedTrades : [];
+            user.copiedTrades.unshift({
+              id: "trd_" + nowMs + "_" + Math.random().toString(36).slice(2, 5),
+              dayKey: getDayKey(nowMs),
+              slotId: currentSlot.id,
+              slotLabel: currentSlot.label,
+              tradeText: textToCopy,
+              copiedAtMs: nowMs,
+              copiedAtLabel: checkNow.toLocaleString("ar-SY"),
+              outcomeLabel: state.hasLiquidityDeficit ? "خسارة (عجز مالي)" : "ناجحة (بانتظار التوزيع المعتمد)"
+            });
+
+            if (!isPreviewMode) {
+              await saveState(true);
+            }
+            showToast("تم النسخ بنجاح");
+            render();
+          } finally {
+            isActionBusy = false;
+          }
+        });
 
         document.getElementById("copyWalletBtn")?.addEventListener("click", () => {
           navigator.clipboard?.writeText(adminWallet);
@@ -2481,8 +2595,14 @@
               <label for="adminWalletInput">عنوان محفظة الإدارة (BEP20)</label>
               <input type="text" id="adminWalletInput" class="mono" value="${state.adminWalletBEP20 || ADMIN_BEP20_WALLET}" required />
 
-              <label for="activeTradeCopyInput">نص الصفقة المنسوخ عند حلول مواعيدها (11:00 / 4:30 / 7:00)</label>
-              <input type="text" id="activeTradeCopyInput" value="${state.activeTradeCopyText || "MoneyFlow — صفقة BEP20"}" required />
+              <label for="activeTradeCopyInput">نص الصفقة المنسوخ (مثال: XAU/USD | BUY أو XAU/USD | SELL)</label>
+              <input type="text" id="activeTradeCopyInput" class="mono" value="${state.activeTradeCopyText || "XAU/USD | BUY"}" required />
+
+              <label for="liquidityDeficitSelect">حالة السجل المالي الفعلي (تؤثر على نتيجة الصفقات)</label>
+              <select id="liquidityDeficitSelect">
+                <option value="false" ${!state.hasLiquidityDeficit ? "selected" : ""}>طبيعي (ناجحة بعد 30 دقيقة)</option>
+                <option value="true" ${state.hasLiquidityDeficit ? "selected" : ""}>عجز مالي مسجل (خسارة بعد 30 دقيقة)</option>
+              </select>
 
               <div class="row-flex" style="margin-top:14px;">
                 <button type="submit" class="btn-primary">حفظ ومزامنة</button>
@@ -2500,6 +2620,7 @@
           state.adminWalletBEP20 = w;
           state.adminWallet = w;
           if (copyTxt) state.activeTradeCopyText = copyTxt;
+          state.hasLiquidityDeficit = document.getElementById("liquidityDeficitSelect").value === "true";
           await saveState(true);
           showToast("تم حفظ إعدادات المحفظة والصفقة ومزامنتها");
           render();
@@ -2511,6 +2632,12 @@
         });
       }
     }
+
+    setInterval(() => {
+      if (activeUserNav === "operations") {
+        render();
+      }
+    }, 15000);
 
     try {
       render();
