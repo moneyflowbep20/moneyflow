@@ -568,14 +568,14 @@
 
     window.addEventListener("error", (event) => {
       const root = document.getElementById("appRoot");
-      if (root) {
+      if (root && !root.innerHTML.trim()) {
         root.innerHTML = `<div class="card alert alert-err"><strong>خطأ في التشغيل:</strong> ${event.message || "خطأ غير معروف"}</div>`;
       }
     });
 
     window.addEventListener("unhandledrejection", (event) => {
       const root = document.getElementById("appRoot");
-      if (root) {
+      if (root && !root.innerHTML.trim()) {
         root.innerHTML = `<div class="card alert alert-err"><strong>خطأ في الشبكة أو Firebase:</strong> ${event.reason?.message || event.reason || "تعذر الاتصال"}</div>`;
       }
     });
@@ -920,7 +920,6 @@
         return { awarded: false };
       }
 
-      // شرط جديد: يجب أن يكون المُحيل نفسه قد أتم إيداعاً معتمداً (≥ 200 USDT)
       if (referrer.depositStatus !== "معتمد" || Number(referrer.capital || 0) < MIN_INVESTMENT_USDT) {
         return { awarded: false, reason: "referrer_not_deposited" };
       }
@@ -2327,4 +2326,4 @@
 
         document.getElementById("profitDistForm")?.addEventListener("submit", async (e) => {
           e.preventDefault();
-          const totalAmt = Number(document.getEle
+          const totalAmt = Number(document.getElementById("profitTotalInput")
