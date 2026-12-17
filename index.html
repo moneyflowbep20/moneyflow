@@ -2320,4 +2320,60 @@
             return { phone: u.phone, name: `${u.firstName} ${u.lastName}`, sharePercent: calc.pct, amount: calc.userProfit };
           });
 
-          state.profitDistributions.unshift({ id: "dist_" + Date.now(), totalAmount: totalAmt, investorsPool, adminAmount: admin
+          state.profitDistributions.unshift({ id: "dist_" + Date.now(), totalAmount: totalAmt, investorsPool, adminAmount: admin          state.profitDistributions.unshift({ id: "dist_" + Date.now(), totalAmount: totalAmt, investorsPool, adminAmount: adminAmt, createdAt: nowStr, shares });
+          await saveState(true);
+          showToast("تم توزيع الأرباح بنجاح");
+          render();
+        });
+      }
+
+      if (activeAdminTab === "settings") {
+        body.innerHTML = `
+          <div class="card">
+            <h3>المحفظة والمزامنة (BEP20)</h3>
+            <div class="card-sub">
+              <div class="row-flex" style="justify-content:space-between;">
+                <span>حالة المزامنة التلقائية:</span>
+                <span class="pill ${syncStatusTone}">${syncStatusLabel}</span>
+              </div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-top:6px;">
+                آخر تحديث: <span class="mono">${lastSyncTimeText}</span>
+              </div>
+            </div>
+            <form id="walletSettingsForm" style="margin-top:12px;">
+              <label for="adminWalletInput">عنوان محفظة الإدارة المستقبِلة (BEP20)</label>
+              <input type="text" id="adminWalletInput" class="mono" value="${state.adminWalletBEP20 || ADMIN_BEP20_WALLET}" required />
+              <label style="display:flex; align-items:center; gap:8px; margin-top:14px; cursor:pointer;">
+                <input type="checkbox" id="hideAdminShareChk" ${state.hideAdminProfitShare ? "checked" : ""} style="width:auto;" />
+                <span>إخفاء عمود حصة الإدارة (30%) في جدول توزيع الأرباح لدى المستثمرين</span>
+              </label>
+              <div class="row-flex" style="margin-top:14px;">
+                <button type="submit" class="btn-primary">حفظ الإعدادات</button>
+                <button type="button" class="btn-ghost" id="forceCloudSyncBtn">مزامنة فورية مع Firebase</button>
+              </div>
+            </form>
+          </div>
+        `;
+
+        document.getElementById("walletSettingsForm")?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const w = document.getElementById("adminWalletInput").value.trim();
+          if (!w) return;
+          state.adminWalletBEP20 = w;
+          state.adminWallet = w;
+          state.hideAdminProfitShare = Boolean(document.getElementById("hideAdminShareChk").checked);
+          await saveState(true);
+          showToast("تم حفظ إعدادات المحفظة والعرض");
+          render();
+        });
+
+        document.getElementById("forceCloudSyncBtn")?.addEventListener("click", async () => {
+          await saveState(true, "تتم المزامنة مع Firebase");
+        });
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
