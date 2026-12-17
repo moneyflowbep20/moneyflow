@@ -390,6 +390,59 @@
       border-top: 1px solid var(--border);
     }
 
+    .user-cards-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .user-item-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .user-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .user-item-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .user-mini-box {
+      background: #080d16;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .user-mini-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .user-item-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
     .table-wrap {
       overflow-x: auto;
       margin-top: 10px;
@@ -2051,77 +2104,78 @@
         body.innerHTML = `
           <div class="card">
             <h3>سجل المستخدمين النشط</h3>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>المستخدم</th><th>الهاتف</th><th>التحقق وصور الشخص</th><th>إثبات الإيداع</th>
-                    <th>رأس المال / الأرباح / الإحالة</th><th>المحفظة المستقبِلة</th><th>إجراءات</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${publicUsers.length === 0 ? `
-                    <tr><td colspan="7" style="text-align:center; color:var(--muted);">لا يوجد مستخدمون مسجلون حالياً.</td></tr>
-                  ` : publicUsers.map(u => {
-                    const isDepositApproved = u.depositStatus === "معتمد" && u.walletUnlocked;
-                    const pendingWithdraw = hasPendingWithdrawal(u);
-                    const referrerObj = u.referredBy ? findReferrerByCode(u.referredBy) : null;
-                    const referrerDeposited = Boolean(referrerObj && referrerObj.depositStatus === "معتمد" && Number(referrerObj.capital || 0) >= MIN_INVESTMENT_USDT);
-                    const refRewardPaid = Boolean(state.processedReferralDeposits?.[`ref_first_deposit_${u.id}`]);
-                    const canAwardReferralNow = Boolean(referrerObj) && referrerDeposited && isDepositApproved && Number(u.capital || 0) >= MIN_INVESTMENT_USDT && !refRewardPaid;
+            <div class="user-cards-list">
+              ${publicUsers.length === 0 ? `
+                <p style="text-align:center; color:var(--muted);">لا يوجد مستخدمون مسجلون حالياً.</p>
+              ` : publicUsers.map(u => {
+                const isDepositApproved = u.depositStatus === "معتمد" && u.walletUnlocked;
+                const pendingWithdraw = hasPendingWithdrawal(u);
+                const referrerObj = u.referredBy ? findReferrerByCode(u.referredBy) : null;
+                const referrerDeposited = Boolean(referrerObj && referrerObj.depositStatus === "معتمد" && Number(referrerObj.capital || 0) >= MIN_INVESTMENT_USDT);
+                const refRewardPaid = Boolean(state.processedReferralDeposits?.[`ref_first_deposit_${u.id}`]);
+                const canAwardReferralNow = Boolean(referrerObj) && referrerDeposited && isDepositApproved && Number(u.capital || 0) >= MIN_INVESTMENT_USDT && !refRewardPaid;
 
-                    return `
-                      <tr>
-                        <td>
-                          <strong>${u.firstName} ${u.patronymic} ${u.lastName}</strong>
-                          ${referrerObj ? `<div style="font-size:0.76rem; color:var(--gold); margin-top:3px;">مُحال من: ${referrerObj.firstName} ${referrerObj.lastName}${!referrerDeposited ? " (المُحيل لم يودع بعد)" : ""}</div>` : ""}
-                        </td>
-                        <td class="mono">${u.phone}</td>
-                        <td>
-                          <div><span class="pill ${u.verificationStatus === "موثق" ? "pill-ok" : "pill-warn"}">${u.verificationStatus}</span></div>
-                          ${u.verificationPhotoDataUrl ? `
-                            <div class="row-flex" style="margin-top:6px;">
-                              <img src="${u.verificationPhotoDataUrl}" class="proof-thumb" data-proof="${u.verificationPhotoDataUrl}" data-prooftitle="صورة التحقق — ${u.firstName} ${u.lastName}" alt="تحقق" />
-                              <span class="pill pill-ok">صورة تحقق</span>
-                            </div>
-                          ` : (u.verificationPhotoName ? `<div style="margin-top:4px;"><span class="pill pill-warn">${u.verificationPhotoName}</span></div>` : "")}
-                        </td>
-                        <td>
-                          ${u.depositProofDataUrl ? `
-                            <div class="row-flex">
-                              <img src="${u.depositProofDataUrl}" class="proof-thumb" data-proof="${u.depositProofDataUrl}" data-prooftitle="إثبات الإيداع — ${u.firstName} ${u.lastName}" alt="إثبات" />
-                              <span class="pill pill-ok">نشط (${u.depositStatus})</span>
-                            </div>
-                          ` : (hasActiveDepositProof(u)
-                            ? `<span class="pill ${u.depositStatus === "معتمد" ? "pill-ok" : "pill-warn"}">نشط (${u.depositStatus})</span>`
-                            : `<span class="pill pill-muted">${u.depositStatus}</span>`)}
-                        </td>
-                        <td>
-                          <div>رأس المال: <strong>${formatMoney(u.capital)}</strong></div>
-                          <div style="font-size:0.8rem; color:var(--muted);">الأرباح: ${formatMoney(u.profitsBalance)}</div>
-                          <div style="font-size:0.8rem; color:var(--ok);">مكافآت الإحالة: ${formatMoney(u.referralBalance)}</div>
-                          ${refRewardPaid ? `<div style="margin-top:3px;"><span class="pill pill-ok">مكافأة 5% مصروفة</span></div>` : ""}
-                          ${pendingWithdraw ? `<div style="margin-top:4px;"><span class="pill pill-warn">يوجد طلب سحب: قيد السحب</span></div>` : ""}
-                        </td>
-                        <td class="mono" style="font-size:0.8rem;">
+                return `
+                  <div class="user-item-card">
+                    <div class="user-item-top">
+                      <div>
+                        <div style="font-weight:800; font-size:0.98rem;">${u.firstName} ${u.patronymic} ${u.lastName}</div>
+                        <div class="mono" style="font-size:0.82rem; color:var(--muted); margin-top:2px;">${u.phone}</div>
+                        ${referrerObj ? `<div style="font-size:0.78rem; color:var(--gold); margin-top:4px;">مُحال من: ${referrerObj.firstName} ${referrerObj.lastName}${!referrerDeposited ? " (المُحيل لم يودع بعد)" : ""}</div>` : ""}
+                      </div>
+                      <div class="row-flex">
+                        <span class="pill ${u.verificationStatus === "موثق" ? "pill-ok" : "pill-warn"}">${u.verificationStatus}</span>
+                        <span class="pill ${u.depositStatus === "معتمد" ? "pill-ok" : "pill-muted"}">${u.depositStatus}</span>
+                      </div>
+                    </div>
+
+                    <div class="user-item-grid">
+                      <div class="user-mini-box">
+                        <div class="user-mini-label">الأرصدة (BEP20)</div>
+                        <div>رأس المال: <strong>${formatMoney(u.capital)}</strong></div>
+                        <div style="font-size:0.82rem; color:var(--muted); margin-top:2px;">الأرباح: ${formatMoney(u.profitsBalance)}</div>
+                        <div style="font-size:0.82rem; color:var(--ok); margin-top:2px;">مكافآت الإحالة: ${formatMoney(u.referralBalance)}</div>
+                        ${refRewardPaid ? `<div style="margin-top:6px;"><span class="pill pill-ok">مكافأة 5% مصروفة</span></div>` : ""}
+                        ${pendingWithdraw ? `<div style="margin-top:6px;"><span class="pill pill-warn">يوجد طلب سحب: قيد السحب</span></div>` : ""}
+                      </div>
+
+                      <div class="user-mini-box">
+                        <div class="user-mini-label">المحفظة المستقبِلة</div>
+                        <div class="mono" style="font-size:0.8rem; overflow-wrap:anywhere;">
                           ${u.recipientWallet ? `${u.recipientWallet} ${u.walletLocked ? "(مقفلة)" : ""}` : (u.walletUnlocked ? "مفتوحة للربط" : "مقفلة لحين الاعتماد")}
-                        </td>
-                        <td>
-                          <div class="row-flex">
-                            <button type="button" class="btn-success btn-sm" data-verify="${u.id}" ${u.verificationStatus === "موثق" ? "disabled" : ""}>${u.verificationStatus === "موثق" ? "موثق" : "توثيق"}</button>
-                            ${u.verificationStatus === "موثق" ? `<button type="button" class="btn-ghost btn-sm" data-reopen-name="${u.id}">إعادة فتح تعديل الاسم</button>` : ""}
-                            <button type="button" class="btn-primary btn-sm" data-approve="${u.id}" ${isDepositApproved ? "disabled" : ""}>${isDepositApproved ? "الإيداع معتمد والمحفظة مفتوحة" : "اعتماد إيداع وفتح المحفظة"}</button>
-                            <button type="button" class="btn-ghost btn-sm" data-edit-balance="${u.id}">تعديل الرصيد</button>
-                            ${canAwardReferralNow ? `<button type="button" class="btn-success btn-sm" data-award-ref="${u.id}">صرف مكافأة إحالة 5%</button>` : ""}
-                            ${pendingWithdraw ? `<button type="button" class="btn-success btn-sm" data-complete-withdraw="${u.id}">تأكيد الإرسال للمحفظة</button>` : ""}
-                            ${u.walletLocked ? `<button type="button" class="btn-ghost btn-sm" data-unlock="${u.id}">إعادة فتح المحفظة</button>` : ""}
-                          </div>
-                        </td>
-                      </tr>
-                    `;
-                  }).join("")}
-                </tbody>
-              </table>
+                        </div>
+                      </div>
+
+                      <div class="user-mini-box">
+                        <div class="user-mini-label">صور التحقق وإثبات الإيداع</div>
+                        <div class="row-flex" style="margin-top:4px;">
+                          ${u.verificationPhotoDataUrl ? `
+                            <img src="${u.verificationPhotoDataUrl}" class="proof-thumb" data-proof="${u.verificationPhotoDataUrl}" data-prooftitle="صورة التحقق — ${u.firstName} ${u.lastName}" alt="تحقق" />
+                            <span class="pill pill-ok">صورة تحقق</span>
+                          ` : (u.verificationPhotoName ? `<span class="pill pill-warn">${u.verificationPhotoName}</span>` : "")}
+
+                          ${u.depositProofDataUrl ? `
+                            <img src="${u.depositProofDataUrl}" class="proof-thumb" data-proof="${u.depositProofDataUrl}" data-prooftitle="إثبات الإيداع — ${u.firstName} ${u.lastName}" alt="إثبات" />
+                            <span class="pill pill-ok">إثبات (${u.depositStatus})</span>
+                          ` : (hasActiveDepositProof(u)
+                            ? `<span class="pill ${u.depositStatus === "معتمد" ? "pill-ok" : "pill-warn"}">إثبات (${u.depositStatus})</span>`
+                            : `<span class="pill pill-muted">بدون إثبات</span>`)}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="user-item-actions">
+                      <button type="button" class="btn-success btn-sm" data-verify="${u.id}" ${u.verificationStatus === "موثق" ? "disabled" : ""}>${u.verificationStatus === "موثق" ? "موثق" : "توثيق"}</button>
+                      ${u.verificationStatus === "موثق" ? `<button type="button" class="btn-ghost btn-sm" data-reopen-name="${u.id}">إعادة فتح تعديل الاسم</button>` : ""}
+                      <button type="button" class="btn-primary btn-sm" data-approve="${u.id}" ${isDepositApproved ? "disabled" : ""}>${isDepositApproved ? "الإيداع معتمد والمحفظة مفتوحة" : "اعتماد إيداع وفتح المحفظة"}</button>
+                      <button type="button" class="btn-ghost btn-sm" data-edit-balance="${u.id}">تعديل الرصيد</button>
+                      ${canAwardReferralNow ? `<button type="button" class="btn-success btn-sm" data-award-ref="${u.id}">صرف مكافأة إحالة 5%</button>` : ""}
+                      ${pendingWithdraw ? `<button type="button" class="btn-success btn-sm" data-complete-withdraw="${u.id}">تأكيد الإرسال للمحفظة</button>` : ""}
+                      ${u.walletLocked ? `<button type="button" class="btn-ghost btn-sm" data-unlock="${u.id}">إعادة فتح المحفظة</button>` : ""}
+                    </div>
+                  </div>
+                `;
+              }).join("")}
             </div>
           </div>
         `;
@@ -2331,31 +2385,7 @@
 
           form.addEventListener("submit", async (e) => {
             e.preventDefault();
-            const phone = form.getAttribute("data-reply-phone");
-            const nid = form.getAttribute("data-reply-nid");
-            const replyText = form.querySelector(".notif-reply-input")?.value.trim() || "";
-            if (!replyText || !phone) return;
-            const u = state.users.find(x => x.phone === phone);
-            if (!u) { showToast("لم يتم العثور على حساب المستثمر"); return; }
-            u.messages = Array.isArray(u.messages) ? u.messages : [];
-            u.messages.push({ sender: "admin", text: replyText, time: new Date().toLocaleString("ar-SY") });
-            const notifObj = state.notifications.find(n => n.id === nid);
-            if (notifObj) notifObj.readByAdmin = true;
-            openReplyNotifId = null;
-            await saveState(true);
-            showToast("تم إرسال الرد إلى المستثمر");
-            render();
-          });
-        });
-      }
-
-      if (activeAdminTab === "referrals") {
-        const rewards = Array.isArray(state.referralRewards) ? state.referralRewards : [];
-        const totalPaidReferrals = rewards.reduce((s, r) => s + Number(r.rewardAmountUSDT || 0), 0);
-
-        body.innerHTML = `
-          <div class="card">
-            <div class="row-flex" style="justify-content:space-between;">              <div>
+            const phone = form.getAttribute("data-reply-phone              <div>
                 <h3>سجل مكافآت الإحالة (5%)</h3>
                 <p>تُحتسب بنسبة <strong>5%</strong> بعد تأكيد إيداع المُحيل والمُحال (بحد أدنى <strong>${MIN_INVESTMENT_USDT} USDT</strong> لكل منهما) على شبكة <strong>BEP20</strong> دون تكرار.</p>
               </div>
