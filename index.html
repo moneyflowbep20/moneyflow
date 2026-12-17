@@ -2356,3 +2356,123 @@
         body.innerHTML = `
           <div class="card">
             <div class="row-flex" style="justify-content:space-between;">
+                          <div>
+                <h3>سجل مكافآت الإحالة (5%)</h3>
+                <p>تُحتسب بنسبة <strong>5%</strong> بعد تأكيد إيداع المُحيل والمُحال (بحد أدنى <strong>${MIN_INVESTMENT_USDT} USDT</strong> لكل منهما) على شبكة <strong>BEP20</strong> دون تكرار.</p>
+              </div>
+              <span class="pill pill-ok">إجمالي المكافآت: ${formatMoney(totalPaidReferrals)}</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>المُحيل</th><th>المستثمر المُحال</th><th>الإيداع المؤكد</th><th>مكافأة 5%</th><th>الحالة</th><th>التاريخ</th></tr>
+                </thead>
+                <tbody>
+                  ${rewards.length === 0 ? `
+                    <tr><td colspan="6" style="text-align:center; color:var(--muted);">لا توجد مكافآت إحالة مصروفة حتى الآن.</td></tr>
+                  ` : rewards.map(r => `
+                    <tr>
+                      <td><strong>${r.referrerName}</strong> <div class="mono" style="font-size:0.78rem; color:var(--muted);">${r.referrerPhone}</div></td>
+                      <td><strong>${r.investorName}</strong> <div class="mono" style="font-size:0.78rem; color:var(--muted);">${r.investorPhone}</div></td>
+                      <td>${formatMoney(r.depositAmountUSDT)}</td>
+                      <td style="color:var(--ok); font-weight:800;">${formatMoney(r.rewardAmountUSDT)}</td>
+                      <td><span class="pill pill-ok">${r.status || "مؤكدة"}</span></td>
+                      <td>${r.createdAt}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      if (activeAdminTab === "profits") {
+        const totalCap = getTotalCapital();
+        body.innerHTML = `
+          <div class="card">
+            <h3>توزيع الأرباح (70% للمستثمرين / 30% للإدارة)</h3>
+            <p>إجمالي رأس المال الحالي: <strong>${formatMoney(totalCap)}</strong> • شبكة <strong>BEP20</strong>.</p>
+            <form id="profitDistForm" style="margin-top:12px;">
+              <label for="profitTotalInput">إجمالي مبلغ الأرباح المراد توزيعه (USDT - BEP20)</label>
+              <input type="number" id="profitTotalInput" step="0.01" min="0.01" required />
+              <button type="submit" class="btn-success" style="margin-top:12px;" ${totalCap <= 0 ? "disabled" : ""}>تنفيذ وتوزيع الأرباح</button>
+            </form>
+          </div>
+        `;
+
+        document.getElementById("profitDistForm")?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const totalAmt = Number(document.getElementById("profitTotalInput").value);
+          if (isNaN(totalAmt) || totalAmt <= 0 || totalCap <= 0) return;
+          const investorsPool = Number((totalAmt * INVESTOR_PROFIT_RATIO).toFixed(2));
+          const adminAmt = Number((totalAmt * ADMIN_PROFIT_RATIO).toFixed(2));
+          const nowStr = new Date().toLocaleString("ar-SY");
+
+          const shares = publicUsers.map(u => {
+            const cap = Number(u.capital || 0);
+            const pct = (cap / totalCap) * 100;
+            const userProfit = Number(((cap / totalCap) * investorsPool).toFixed(2));
+            u.profitsBalance = Number(((Number(u.profitsBalance) || 0) + userProfit).toFixed(2));
+            u.ledger = u.ledger || [];
+            u.ledger.unshift({ id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), kind: "استلام أرباح", network: "BEP20", amount: userProfit, status: "موزّع", time: nowStr });
+            return { phone: u.phone, name: `${u.firstName} ${u.lastName}`, sharePercent: pct, amount: userProfit };
+          });
+
+          state.profitDistributions.unshift({ id: "dist_" + Date.now(), totalAmount: totalAmt, investorsPool, adminAmount: adminAmt, createdAt: nowStr, shares });
+          await saveState(true);
+          showToast("تم توزيع الأرباح بنجاح");
+          render();
+        });
+      }
+
+      if (activeAdminTab === "settings") {
+        body.innerHTML = `
+          <div class="card">
+            <h3>المحفظة والمزامنة (BEP20)</h3>
+            <form id="walletSettingsForm">
+              <label for="adminWalletInput">عنوان محفظة الإدارة المستقبِلة (BEP20)</label>
+              <input type="text" id="adminWalletInput" class="mono" value="${state.adminWalletBEP20 || ADMIN_BEP20_WALLET}" required />
+              <label style="display:flex; align-items:center; gap:8px; margin-top:14px; cursor:pointer;">
+                <input type="checkbox" id="hideAdminShareChk" ${state.hideAdminProfitShare ? "checked" : ""} style="width:auto;" />
+                <span>إخفاء عمود حصة الإدارة (30%) في جدول توزيع الأرباح لدى المستثمرين</span>
+              </label>
+              <div class="row-flex" style="margin-top:14px;">
+                <button type="submit" class="btn-primary">حفظ الإعدادات</button>
+                <button type="button" class="btn-ghost" id="forceCloudSyncBtn">مزامنة فورية مع Firebase</button>
+              </div>
+            </form>
+          </div>
+        `;
+
+        document.getElementById("walletSettingsForm")?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const w = document.getElementById("adminWalletInput").value.trim();
+          if (!w) return;
+          state.adminWalletBEP20 = w;
+          state.adminWallet = w;
+          state.hideAdminProfitShare = Boolean(document.getElementById("hideAdminShareChk").checked);
+          await saveState(true);
+          showToast("تم حفظ إعدادات المحفظة والعرض");
+          render();
+        });
+
+        document.getElementById("forceCloudSyncBtn")?.addEventListener("click", async () => {
+          await saveState(true);
+          showToast("تمت المزامنة السحابية مع Firestore");
+        });
+      }
+    }
+
+    try {
+      render();
+    } catch (err) {
+      const root = document.getElementById("appRoot");
+      if (root) {
+        root.innerHTML = `<div class="card alert alert-err"><strong>تعذّر عرض الواجهة:</strong> ${err?.message || err}</div>`;
+      }
+    }
+  </script>
+</body>
+</html>
+
