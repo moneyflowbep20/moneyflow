@@ -917,25 +917,26 @@
     }
 
     async function saveState(syncCloud = true) {
-      state = sanitizeState(state, true);
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (err) {
-        console.warn("Local storage save warning:", err);
-      }
+  state = sanitizeState(state, true);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (err) {
+    console.warn("Local storage save warning:", err);
+  }
 
-      if (syncCloud) {
-        isSavingToCloud = true;
-        try {
-          await setDoc(platformMainRef, buildCloudPayload(state), { merge: true });
-        } catch (err) {
-          console.error("Firestore sync error:", err);
-          showToast("تعذّر الحفظ السحابي، تحقق من الاتصال");
-        } finally {
-          setTimeout(() => { isSavingToCloud = false; }, 250);
-        }
-      }
+  if (syncCloud) {
+    isSavingToCloud = true;
+    try {
+      await setDoc(platformMainRef, buildCloudPayload(state), { merge: true });
+    } catch (err) {
+      console.error("Firestore sync error:", err);
+      showToast("تعذّر الحفظ السحابي، تحقق من الاتصال");
+    } finally {
+      setTimeout(() => { isSavingToCloud = false; }, 450);
     }
+  }
+}
+
 
     onSnapshot(platformMainRef, (snap) => {
       if (isSavingToCloud) return;
