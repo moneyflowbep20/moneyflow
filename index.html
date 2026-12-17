@@ -966,8 +966,7 @@
     function hasActiveDepositProof(u) {
       return Boolean(
         u.depositProofDataUrl || u.depositProofName ||
-        u.depositStatus === "بانتظار الاعتماد" || u.depositStatus === "معتمد" ||
-        u.verificationPhotoDataUrl || u.verificationPhotoName
+        u.depositStatus === "بانتظار الاعتماد" || u.depositStatus === "معتمد"
       );
     }
 
@@ -1487,37 +1486,6 @@
 
           <div class="card">
             <div class="row-flex" style="justify-content:space-between;">
-              <div>
-                <h3>برنامج الإحالة (5%)</h3>
-                <p>احصل على <strong>5%</strong> من قيمة أول إيداع مؤكد (بحد أدنى <strong>${MIN_INVESTMENT_USDT} USDT</strong> على شبكة <strong>BEP20</strong>) لكل مستثمر يسجل عبر رابطك.</p>
-              </div>
-              <span class="pill pill-ok">مكافأة 5%</span>
-            </div>
-
-            <div class="card-sub">
-              <div class="stat-label">رابط الإحالة الخاص بك</div>
-              <div class="row-flex" style="margin-top:6px;">
-                <input type="text" class="mono" readonly value="${referralLink}" style="flex:1;" />
-                <button type="button" class="btn-primary btn-sm" id="copyReferralLinkBtn">نسخ الرابط</button>
-              </div>
-            </div>
-
-            <div class="grid-3" style="margin-top:10px;">
-              <div class="stat"><div class="stat-label">عدد المُحالين</div><div class="stat-val">${referredUsers.length}</div></div>
-              <div class="stat"><div class="stat-label">الإحالات المؤكدة</div><div class="stat-val">${confirmedReferralsCount}</div></div>
-              <div class="stat"><div class="stat-label">رصيد مكافآت الإحالة</div><div class="stat-val" style="color:var(--ok);">${formatMoney(refBalanceAmt)}</div></div>
-            </div>
-
-            ${refBalanceAmt > 0 ? `
-              <div class="row-flex" style="margin-top:12px;">
-                <button type="button" class="btn-success btn-sm" id="reinvestReferralBtn">إضافة المكافأة إلى رأس المال</button>
-                <button type="button" class="btn-ghost btn-sm" id="withdrawReferralRedirectBtn">سحب المكافأة عبر BEP20</button>
-              </div>
-            ` : ""}
-          </div>
-
-          <div class="card">
-            <div class="row-flex" style="justify-content:space-between;">
               <div><h3>الباقات الاستثمارية (BEP20)</h3><p>الحد الأدنى للاستثمار: <strong>${MIN_INVESTMENT_USDT} USDT</strong></p></div>
               <span class="pill pill-muted">الحد الأدنى: ${MIN_INVESTMENT_USDT} USDT</span>
             </div>
@@ -1570,16 +1538,6 @@
             render();
             showToast(`تم اختيار باقة ${selectedPackageAmount} USDT (BEP20)`);
           };
-        });
-        document.getElementById("copyReferralLinkBtn")?.addEventListener("click", () => {
-          navigator.clipboard?.writeText(referralLink);
-          showToast("تم نسخ رابط الإحالة الخاص بك");
-        });
-        document.getElementById("reinvestReferralBtn")?.addEventListener("click", () => addReferralBalanceToCapital(user));
-        document.getElementById("withdrawReferralRedirectBtn")?.addEventListener("click", () => {
-          activeUserNav = "operations";
-          operationsFocusSection = "send";
-          render();
         });
         document.getElementById("inlineProfitToCapitalBtn")?.addEventListener("click", () => addProfitsToCapital(user));
         document.getElementById("goDepositTile").onclick = () => { activeUserNav = "operations"; operationsFocusSection = "deposit"; render(); };
@@ -1831,6 +1789,17 @@
               <div style="margin-top:6px;">الشبكة المعتمدة: <strong class="mono">BEP20</strong></div>
               <div style="margin-top:6px;">إجمالي مكافآت الإحالة المكتسبة (5%): <strong>${formatMoney(user.totalReferralEarned)}</strong></div>
             </div>
+          </div>
+
+          <div class="card">
+            <div class="row-flex" style="justify-content:space-between;">
+              <div>
+                <h3>برنامج الإحالة (5%)</h3>
+                <p>احصل على <strong>5%</strong> من قيمة أول إيداع مؤكد (بحد أدنى <strong>${MIN_INVESTMENT_USDT} USDT</strong> على شبكة <strong>BEP20</strong>) لكل مستثمر يسجل عبر رابطك.</p>
+              </div>
+              <span class="pill pill-ok">مكافأة 5%</span>
+            </div>
+
             <div class="card-sub">
               <div class="stat-label">رابط الإحالة الخاص بك</div>
               <div class="row-flex" style="margin-top:6px;">
@@ -1838,6 +1807,19 @@
                 <button type="button" class="btn-primary btn-sm" id="profileCopyRefBtn">نسخ الرابط</button>
               </div>
             </div>
+
+            <div class="grid-3" style="margin-top:10px;">
+              <div class="stat"><div class="stat-label">عدد المُحالين</div><div class="stat-val">${referredUsers.length}</div></div>
+              <div class="stat"><div class="stat-label">الإحالات المؤكدة</div><div class="stat-val">${confirmedReferralsCount}</div></div>
+              <div class="stat"><div class="stat-label">رصيد مكافآت الإحالة</div><div class="stat-val" style="color:var(--ok);">${formatMoney(refBalanceAmt)}</div></div>
+            </div>
+
+            ${refBalanceAmt > 0 ? `
+              <div class="row-flex" style="margin-top:12px;">
+                <button type="button" class="btn-success btn-sm" id="profileReinvestReferralBtn">إضافة المكافأة إلى رأس المال</button>
+                <button type="button" class="btn-ghost btn-sm" id="profileWithdrawReferralBtn">سحب المكافأة عبر BEP20</button>
+              </div>
+            ` : ""}
           </div>
 
           <div class="card">
@@ -1889,6 +1871,12 @@
         document.getElementById("profileCopyRefBtn")?.addEventListener("click", () => {
           navigator.clipboard?.writeText(referralLink);
           showToast("تم نسخ رابط الإحالة");
+        });
+        document.getElementById("profileReinvestReferralBtn")?.addEventListener("click", () => addReferralBalanceToCapital(user));
+        document.getElementById("profileWithdrawReferralBtn")?.addEventListener("click", () => {
+          activeUserNav = "operations";
+          operationsFocusSection = "send";
+          render();
         });
       }
     }
@@ -2330,4 +2318,5 @@
 
     render();
   </script>
-  </body>
+</body>
+</html>
