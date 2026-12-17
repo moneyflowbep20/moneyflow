@@ -2385,7 +2385,32 @@
 
           form.addEventListener("submit", async (e) => {
             e.preventDefault();
-            const phone = form.getAttribute("data-reply-phone              <div>
+            const phone = form.getAttribute("data-reply-phone");
+            const nid = form.getAttribute("data-reply-nid");
+            const replyText = form.querySelector(".notif-reply-input")?.value.trim() || "";
+            if (!replyText || !phone) return;
+            const u = state.users.find(x => x.phone === phone);
+            if (!u) { showToast("لم يتم العثور على حساب المستثمر"); return; }
+            u.messages = Array.isArray(u.messages) ? u.messages : [];
+            u.messages.push({ sender: "admin", text: replyText, time: new Date().toLocaleString("ar-SY") });
+            const notifObj = state.notifications.find(n => n.id === nid);
+            if (notifObj) notifObj.readByAdmin = true;
+            openReplyNotifId = null;
+            await saveState(true);
+            showToast("تم إرسال الرد إلى المستثمر");
+            render();
+          });
+        });
+      }
+
+      if (activeAdminTab === "referrals") {
+        const rewards = Array.isArray(state.referralRewards) ? state.referralRewards : [];
+        const totalPaidReferrals = rewards.reduce((s, r) => s + Number(r.rewardAmountUSDT || 0), 0);
+
+        body.innerHTML = `
+          <div class="card">
+            <div class="row-flex" style="justify-content:space-between;">
+              <div>
                 <h3>سجل مكافآت الإحالة (5%)</h3>
                 <p>تُحتسب بنسبة <strong>5%</strong> بعد تأكيد إيداع المُحيل والمُحال (بحد أدنى <strong>${MIN_INVESTMENT_USDT} USDT</strong> لكل منهما) على شبكة <strong>BEP20</strong> دون تكرار.</p>
               </div>
