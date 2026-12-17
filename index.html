@@ -355,6 +355,41 @@
       border-color: var(--accent);
     }
 
+    .notif-header {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .notif-title {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    .notif-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .notif-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
     .table-wrap {
       overflow-x: auto;
       margin-top: 10px;
@@ -568,14 +603,14 @@
 
     window.addEventListener("error", (event) => {
       const root = document.getElementById("appRoot");
-      if (root) {
+      if (root && !root.innerHTML.trim()) {
         root.innerHTML = `<div class="card alert alert-err"><strong>خطأ في التشغيل:</strong> ${event.message || "خطأ غير معروف"}</div>`;
       }
     });
 
     window.addEventListener("unhandledrejection", (event) => {
       const root = document.getElementById("appRoot");
-      if (root) {
+      if (root && !root.innerHTML.trim()) {
         root.innerHTML = `<div class="card alert alert-err"><strong>خطأ في الشبكة أو Firebase:</strong> ${event.reason?.message || event.reason || "تعذر الاتصال"}</div>`;
       }
     });
@@ -920,7 +955,6 @@
         return { awarded: false };
       }
 
-      // شرط جديد: يجب أن يكون المُحيل نفسه قد أتم إيداعاً معتمداً (≥ 200 USDT)
       if (referrer.depositStatus !== "معتمد" || Number(referrer.capital || 0) < MIN_INVESTMENT_USDT) {
         return { awarded: false, reason: "referrer_not_deposited" };
       }
@@ -1794,6 +1828,8 @@
 
       if (activeUserNav === "profile") {
         const userLedger = Array.isArray(user.ledger) ? user.ledger : [];
+        const isNameLockedByVerification = user.verificationStatus === "موثق";
+
         root.innerHTML = `
           <div class="card">
             <div class="row-flex" style="justify-content:space-between;">
@@ -1812,25 +1848,39 @@
           </div>
 
           <div class="card">
-            <h3>تعديل الاسم الكامل</h3>
-            <p>يُفضّل أن يطابق الاسم الهوية الرسمية لتسهيل مطابقة التحقق.</p>
-            <form id="editInvestorNameForm">
-              <div class="grid-3">
-                <div>
-                  <label for="profFirstName">الاسم</label>
-                  <input type="text" id="profFirstName" value="${user.firstName}" required />
-                </div>
-                <div>
-                  <label for="profPatronymic">الكنية</label>
-                  <input type="text" id="profPatronymic" value="${user.patronymic}" required />
-                </div>
-                <div>
-                  <label for="profLastName">اللقب</label>
-                  <input type="text" id="profLastName" value="${user.lastName}" required />
-                </div>
+            <div class="row-flex" style="justify-content:space-between;">
+              <div>
+                <h3>تعديل الاسم الكامل</h3>
+                <p>${isNameLockedByVerification
+                  ? "تم اعتماد التحقق من الإدارة، لذلك تم قفل تعديل الاسم المطابق للهوية."
+                  : "يُفضّل أن يطابق الاسم الهوية الرسمية لتسهيل مطابقة التحقق."
+                }</p>
               </div>
-              <button type="submit" class="btn-primary" style="margin-top:12px;">حفظ الاسم</button>
-            </form>
+              <span class="pill ${isNameLockedByVerification ? "pill-ok" : "pill-warn"}">${isNameLockedByVerification ? "مقفول بعد التحقق" : "متاح قبل التحقق"}</span>
+            </div>
+            ${isNameLockedByVerification ? `
+              <div class="alert alert-ok">
+                الاسم الكامل معتمد ومثبّت بعد التحقق من الإدارة: <strong>${user.firstName} ${user.patronymic} ${user.lastName}</strong>.
+              </div>
+            ` : `
+              <form id="editInvestorNameForm">
+                <div class="grid-3">
+                  <div>
+                    <label for="profFirstName">الاسم</label>
+                    <input type="text" id="profFirstName" value="${user.firstName}" required />
+                  </div>
+                  <div>
+                    <label for="profPatronymic">الكنية</label>
+                    <input type="text" id="profPatronymic" value="${user.patronymic}" required />
+                  </div>
+                  <div>
+                    <label for="profLastName">اللقب</label>
+                    <input type="text" id="profLastName" value="${user.lastName}" required />
+                  </div>
+                </div>
+                <button type="submit" class="btn-primary" style="margin-top:12px;">حفظ الاسم</button>
+              </form>
+            `}
           </div>
 
           <div class="card">
@@ -1916,6 +1966,11 @@
 
         document.getElementById("editInvestorNameForm")?.addEventListener("submit", async (e) => {
           e.preventDefault();
+          if (user.verificationStatus === "موثق") {
+            showToast("لا يمكن تعديل الاسم بعد اعتماد التحقق من الإدارة");
+            render();
+            return;
+          }
           const fName = document.getElementById("profFirstName").value.trim();
           const pName = document.getElementById("profPatronymic").value.trim();
           const lName = document.getElementById("profLastName").value.trim();
@@ -2054,6 +2109,7 @@
                         <td>
                           <div class="row-flex">
                             <button type="button" class="btn-success btn-sm" data-verify="${u.id}" ${u.verificationStatus === "موثق" ? "disabled" : ""}>${u.verificationStatus === "موثق" ? "موثق" : "توثيق"}</button>
+                            ${u.verificationStatus === "موثق" ? `<button type="button" class="btn-ghost btn-sm" data-reopen-name="${u.id}">إعادة فتح تعديل الاسم</button>` : ""}
                             <button type="button" class="btn-primary btn-sm" data-approve="${u.id}" ${isDepositApproved ? "disabled" : ""}>${isDepositApproved ? "الإيداع معتمد والمحفظة مفتوحة" : "اعتماد إيداع وفتح المحفظة"}</button>
                             <button type="button" class="btn-ghost btn-sm" data-edit-balance="${u.id}">تعديل الرصيد</button>
                             ${canAwardReferralNow ? `<button type="button" class="btn-success btn-sm" data-award-ref="${u.id}">صرف مكافأة إحالة 5%</button>` : ""}
@@ -2082,6 +2138,23 @@
             u.messages.push({ sender: "admin", text: "تم توثيق حسابك بنجاح.", time: new Date().toLocaleString("ar-SY") });
             await saveState(true);
             showToast("تم توثيق الحساب بضغطة واحدة");
+            render();
+          };
+        });
+
+        body.querySelectorAll("[data-reopen-name]").forEach(btn => {
+          btn.onclick = async () => {
+            const u = state.users.find(x => x.id === btn.getAttribute("data-reopen-name"));
+            if (!u) return;
+            u.verificationStatus = "بانتظار التحقق";
+            u.messages = Array.isArray(u.messages) ? u.messages : [];
+            u.messages.push({
+              sender: "admin",
+              text: "تمت إعادة فتح إمكانية تعديل الاسم الكامل، يرجى تحديث الاسم ثم إبلاغ الإدارة لإعادة التوثيق.",
+              time: new Date().toLocaleString("ar-SY")
+            });
+            await saveState(true);
+            showToast("تمت إعادة فتح تعديل الاسم للمستثمر");
             render();
           };
         });
@@ -2167,9 +2240,9 @@
                   targetUser.ledger.some(item => item && item.status === "قيد السحب" && (!n.ledgerId || item.id === n.ledgerId));
                 return `
                   <div class="card-sub">
-                    <div class="row-flex" style="justify-content:space-between;">
-                      <strong>${n.message}</strong>
-                      <div class="row-flex">
+                    <div class="notif-header">
+                      <strong class="notif-title">${n.message}</strong>
+                      <div class="notif-actions">
                         <span class="pill ${n.readByAdmin ? "pill-muted" : "pill-warn"}">${n.readByAdmin ? "مقروء" : "جديد"}</span>
                         ${hasVerifyPhoto ? `<button type="button" class="btn-ghost btn-sm" data-view-verify-phone="${n.targetPhone}">عرض صورة التحقق</button>` : ""}
                         ${isWithdrawReq ? `<button type="button" class="btn-success btn-sm" data-send-withdraw-phone="${n.targetPhone}" data-send-withdraw-lid="${n.ledgerId || ""}">تأكيد إرسال السحب</button>` : ""}
@@ -2182,7 +2255,10 @@
                         <span style="font-size:0.8rem; color:var(--muted);">صورة التحقق من الشخص — <strong>${targetUser.firstName} ${targetUser.lastName}</strong></span>
                       </div>
                     ` : ""}
-                    <div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">${n.createdAt}${n.targetPhone ? ` • <span class="mono">${n.targetPhone}</span>` : ""}</div>
+                    <div class="notif-meta">
+                      <span>${n.createdAt}</span>
+                      ${n.targetPhone ? `<span class="mono">${n.targetPhone}</span>` : ""}
+                    </div>
 
                     ${canReply && isOpen ? `
                       <form class="notif-reply-form" data-reply-phone="${n.targetPhone}" data-reply-nid="${n.id}" style="margin-top:10px;">
@@ -2280,123 +2356,3 @@
         body.innerHTML = `
           <div class="card">
             <div class="row-flex" style="justify-content:space-between;">
-              <div>
-                <h3>سجل مكافآت الإحالة (5%)</h3>
-                <p>تُحتسب بنسبة <strong>5%</strong> بعد تأكيد إيداع المُحيل والمُحال (بحد أدنى <strong>${MIN_INVESTMENT_USDT} USDT</strong> لكل منهما) على شبكة <strong>BEP20</strong> دون تكرار.</p>
-              </div>
-              <span class="pill pill-ok">إجمالي المكافآت: ${formatMoney(totalPaidReferrals)}</span>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr><th>المُحيل</th><th>المستثمر المُحال</th><th>الإيداع المؤكد</th><th>مكافأة 5%</th><th>الحالة</th><th>التاريخ</th></tr>
-                </thead>
-                <tbody>
-                  ${rewards.length === 0 ? `
-                    <tr><td colspan="6" style="text-align:center; color:var(--muted);">لا توجد مكافآت إحالة مصروفة حتى الآن.</td></tr>
-                  ` : rewards.map(r => `
-                    <tr>
-                      <td><strong>${r.referrerName}</strong> <div class="mono" style="font-size:0.78rem; color:var(--muted);">${r.referrerPhone}</div></td>
-                      <td><strong>${r.investorName}</strong> <div class="mono" style="font-size:0.78rem; color:var(--muted);">${r.investorPhone}</div></td>
-                      <td>${formatMoney(r.depositAmountUSDT)}</td>
-                      <td style="color:var(--ok); font-weight:800;">${formatMoney(r.rewardAmountUSDT)}</td>
-                      <td><span class="pill pill-ok">${r.status || "مؤكدة"}</span></td>
-                      <td>${r.createdAt}</td>
-                    </tr>
-                  `).join("")}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        `;
-      }
-
-      if (activeAdminTab === "profits") {
-        const totalCap = getTotalCapital();
-        body.innerHTML = `
-          <div class="card">
-            <h3>توزيع الأرباح (70% للمستثمرين / 30% للإدارة)</h3>
-            <p>إجمالي رأس المال الحالي: <strong>${formatMoney(totalCap)}</strong> • شبكة <strong>BEP20</strong>.</p>
-            <form id="profitDistForm" style="margin-top:12px;">
-              <label for="profitTotalInput">إجمالي مبلغ الأرباح المراد توزيعه (USDT - BEP20)</label>
-              <input type="number" id="profitTotalInput" step="0.01" min="0.01" required />
-              <button type="submit" class="btn-success" style="margin-top:12px;" ${totalCap <= 0 ? "disabled" : ""}>تنفيذ وتوزيع الأرباح</button>
-            </form>
-          </div>
-        `;
-
-        document.getElementById("profitDistForm")?.addEventListener("submit", async (e) => {
-          e.preventDefault();
-                    const totalAmt = Number(document.getElementById("profitTotalInput").value);
-          if (isNaN(totalAmt) || totalAmt <= 0 || totalCap <= 0) return;
-          const investorsPool = Number((totalAmt * INVESTOR_PROFIT_RATIO).toFixed(2));
-          const adminAmt = Number((totalAmt * ADMIN_PROFIT_RATIO).toFixed(2));
-          const nowStr = new Date().toLocaleString("ar-SY");
-
-          const shares = publicUsers.map(u => {
-            const cap = Number(u.capital || 0);
-            const pct = (cap / totalCap) * 100;
-            const userProfit = Number(((cap / totalCap) * investorsPool).toFixed(2));
-            u.profitsBalance = Number(((Number(u.profitsBalance) || 0) + userProfit).toFixed(2));
-            u.ledger = u.ledger || [];
-            u.ledger.unshift({ id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), kind: "استلام أرباح", network: "BEP20", amount: userProfit, status: "موزّع", time: nowStr });
-            return { phone: u.phone, name: `${u.firstName} ${u.lastName}`, sharePercent: pct, amount: userProfit };
-          });
-
-          state.profitDistributions.unshift({ id: "dist_" + Date.now(), totalAmount: totalAmt, investorsPool, adminAmount: adminAmt, createdAt: nowStr, shares });
-          await saveState(true);
-          showToast("تم توزيع الأرباح بنجاح");
-          render();
-        });
-      }
-
-      if (activeAdminTab === "settings") {
-        body.innerHTML = `
-          <div class="card">
-            <h3>المحفظة والمزامنة (BEP20)</h3>
-            <form id="walletSettingsForm">
-              <label for="adminWalletInput">عنوان محفظة الإدارة المستقبِلة (BEP20)</label>
-              <input type="text" id="adminWalletInput" class="mono" value="${state.adminWalletBEP20 || ADMIN_BEP20_WALLET}" required />
-              <label style="display:flex; align-items:center; gap:8px; margin-top:14px; cursor:pointer;">
-                <input type="checkbox" id="hideAdminShareChk" ${state.hideAdminProfitShare ? "checked" : ""} style="width:auto;" />
-                <span>إخفاء عمود حصة الإدارة (30%) في جدول توزيع الأرباح لدى المستثمرين</span>
-              </label>
-              <div class="row-flex" style="margin-top:14px;">
-                <button type="submit" class="btn-primary">حفظ الإعدادات</button>
-                <button type="button" class="btn-ghost" id="forceCloudSyncBtn">مزامنة فورية مع Firebase</button>
-              </div>
-            </form>
-          </div>
-        `;
-
-        document.getElementById("walletSettingsForm")?.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const w = document.getElementById("adminWalletInput").value.trim();
-          if (!w) return;
-          state.adminWalletBEP20 = w;
-          state.adminWallet = w;
-          state.hideAdminProfitShare = Boolean(document.getElementById("hideAdminShareChk").checked);
-          await saveState(true);
-          showToast("تم حفظ إعدادات المحفظة والعرض");
-          render();
-        });
-
-        document.getElementById("forceCloudSyncBtn")?.addEventListener("click", async () => {
-          await saveState(true);
-          showToast("تمت المزامنة السحابية مع Firestore");
-        });
-      }
-    }
-
-    try {
-      render();
-    } catch (err) {
-      const root = document.getElementById("appRoot");
-      if (root) {
-        root.innerHTML = `<div class="card alert alert-err"><strong>تعذّر عرض الواجهة:</strong> ${err?.message || err}</div>`;
-      }
-    }
-  </script>
-</body>
-</html>
-
