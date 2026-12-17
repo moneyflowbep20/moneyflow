@@ -334,6 +334,7 @@
 
     .pill-ok { background: var(--ok-soft); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.25); }
     .pill-warn { background: var(--warn-soft); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.25); }
+    .pill-err { background: var(--err-soft); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.28); }
     .pill-muted { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid var(--border); }
 
     .tabs {
@@ -689,6 +690,9 @@
     let logoTapCount = 0;
     let logoTapTimer = null;
     let isSavingToCloud = false;
+    let syncStatusLabel = "تتم المزامنة مع Firebase";
+    let syncStatusTone = "pill-ok";
+    let lastSyncTimeText = "جاهز للمزامنة";
 
     function cloneDefaultState() {
       return JSON.parse(JSON.stringify(defaultState));
@@ -819,13 +823,22 @@
 
       if (syncCloud) {
         isSavingToCloud = true;
+        syncStatusLabel = "المزامنة جارية مع Firebase...";
+        syncStatusTone = "pill-warn";
+        render();
         try {
           await setDoc(platformMainRef, buildCloudPayload(state), { merge: true });
+          lastSyncTimeText = new Date().toLocaleTimeString("ar-SY");
+          syncStatusLabel = "تتم المزامنة مع Firebase";
+          syncStatusTone = "pill-ok";
         } catch (err) {
           console.error("Firestore sync error:", err);
+          syncStatusLabel = "تعذّرت المزامنة مع Firebase";
+          syncStatusTone = "pill-err";
           showToast("تعذّر الحفظ السحابي، تحقق من الاتصال");
         } finally {
           setTimeout(() => { isSavingToCloud = false; }, 250);
+          render();
         }
       }
     }
@@ -835,12 +848,18 @@
       if (snap.exists()) {
         state = sanitizeState(snap.data() || {}, true);
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+        lastSyncTimeText = new Date().toLocaleTimeString("ar-SY");
+        syncStatusLabel = "تتم المزامنة مع Firebase";
+        syncStatusTone = "pill-ok";
         render();
       } else {
         saveState(true);
       }
     }, (err) => {
       console.error("Firestore snapshot error:", err);
+      syncStatusLabel = "تعذّرت المزامنة مع Firebase";
+      syncStatusTone = "pill-err";
+      render();
     });
 
     function showToast(msg) {
@@ -1698,6 +1717,10 @@
               </div>
               <span class="pill ${user.verificationStatus === "موثق" ? "pill-ok" : "pill-warn"}">${user.verificationStatus}</span>
             </div>
+            <div class="alert alert-warn">
+              <div><strong>1) مطابقة الاسم للهوية:</strong> تأكد أن الاسم المسجل (<strong>${user.firstName} ${user.patronymic} ${user.lastName}</strong>) مطابق تماماً لما هو مكتوب في الهوية الرسمية.</div>
+              <div style="margin-top:6px;"><strong>2) إرسال الهوية عبر تيليجرام:</strong> يُرجى إرسال صورة الهوية/التحقق مباشرة إلى حساب تيليجرام المعتمد <a href="${TELEGRAM_URL}" target="_blank" rel="noopener noreferrer" style="color:var(--gold); font-weight:700;">@${TELEGRAM_HANDLE}</a> لضمان وصولها بوضوح ومراجعتها بسرعة.</div>
+            </div>
             <div class="card-sub">
               <form id="verifyPhotoForm">
                 <label for="verifyPhotoInput">إرسال صور التحقق من الشخص للدعم</label>
@@ -1897,7 +1920,10 @@
               <h2>لوحة الإدارة — MoneyFlow</h2>
               <p>سجل المستخدمين النشط، التحقق، إثباتات الإيداع (BEP20)، الإحالات (5%)، وتوزيع الأرباح (70% / 30%).</p>
             </div>
-            <span class="pill pill-ok">وضع الإدارة نشط</span>
+            <div class="row-flex">
+              <span class="pill ${syncStatusTone}">${syncStatusLabel}</span>
+              <span class="pill pill-ok">وضع الإدارة نشط</span>
+            </div>
           </div>
           <div class="grid-4" style="margin-top:14px;">
             <div class="stat"><div class="stat-label">عدد المستخدمين</div><div class="stat-val">${totalUsers}</div></div>
@@ -2282,41 +2308,16 @@
         body.innerHTML = `
           <div class="card">
             <h3>المحفظة والمزامنة (BEP20)</h3>
-            <form id="walletSettingsForm">
+            <div class="card-sub">
+              <div class="row-flex" style="justify-content:space-between;">
+                <span>حالة المزامنة التلقائية:</span>
+                <span class="pill ${syncStatusTone}">${syncStatusLabel}</span>
+              </div>
+              <div style="font-size:0.8rem; color:var(--muted); margin-top:6px;">
+                آخر تحديث: <span class="mono">${lastSyncTimeText}</span>
+              </div>
+            </div>
+            <form id="walletSettingsForm" style="margin-top:12px;">
               <label for="adminWalletInput">عنوان محفظة الإدارة المستقبِلة (BEP20)</label>
               <input type="text" id="adminWalletInput" class="mono" value="${state.adminWalletBEP20 || ADMIN_BEP20_WALLET}" required />
-              <label style="display:flex; align-items:center; gap:8px; margin-top:14px; cursor:pointer;">
-                <input type="checkbox" id="hideAdminShareChk" ${state.hideAdminProfitShare ? "checked" : ""} style="width:auto;" />
-                <span>إخفاء عمود حصة الإدارة (30%) في جدول توزيع الأرباح لدى المستثمرين</span>
-              </label>
-              <div class="row-flex" style="margin-top:14px;">
-                <button type="submit" class="btn-primary">حفظ الإعدادات</button>
-                <button type="button" class="btn-ghost" id="forceCloudSyncBtn">مزامنة فورية مع Firebase</button>
-              </div>
-            </form>
-          </div>
-        `;
-
-        document.getElementById("walletSettingsForm")?.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const w = document.getElementById("adminWalletInput").value.trim();
-          if (!w) return;
-          state.adminWalletBEP20 = w;
-          state.adminWallet = w;
-          state.hideAdminProfitShare = Boolean(document.getElementById("hideAdminShareChk").checked);
-          await saveState(true);
-          showToast("تم حفظ إعدادات المحفظة والعرض");
-          render();
-        });
-
-        document.getElementById("forceCloudSyncBtn")?.addEventListener("click", async () => {
-          await saveState(true);
-          showToast("تمت المزامنة السحابية مع Firestore");
-        });
-      }
-    }
-
-    render();
-  </script>
-</body>
-</html>
+            
