@@ -813,7 +813,7 @@
       }
     }
 
-    async function saveState(syncCloud = true) {
+    async function saveState(syncCloud = true, toastAfterSync = "") {
       state = sanitizeState(state, true);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -821,25 +821,29 @@
         console.warn("Local storage save warning:", err);
       }
 
-      if (syncCloud) {
-        isSavingToCloud = true;
-        syncStatusLabel = "المزامنة جارية مع Firebase...";
-        syncStatusTone = "pill-warn";
+      if (!syncCloud) return true;
+
+      isSavingToCloud = true;
+      syncStatusLabel = "المزامنة جارية مع Firebase...";
+      syncStatusTone = "pill-warn";
+      render();
+
+      try {
+        await setDoc(platformMainRef, buildCloudPayload(state), { merge: true });
+        lastSyncTimeText = new Date().toLocaleTimeString("ar-SY");
+        syncStatusLabel = "تتم المزامنة مع Firebase";
+        syncStatusTone = "pill-ok";
+        if (toastAfterSync) showToast(toastAfterSync);
+        return true;
+      } catch (err) {
+        console.error("Firestore sync error:", err);
+        syncStatusLabel = "تعذّرت المزامنة مع Firebase";
+        syncStatusTone = "pill-err";
+        showToast("تعذّر الحفظ السحابي، تحقق من الاتصال");
+        return false;
+      } finally {
+        setTimeout(() => { isSavingToCloud = false; }, 250);
         render();
-        try {
-          await setDoc(platformMainRef, buildCloudPayload(state), { merge: true });
-          lastSyncTimeText = new Date().toLocaleTimeString("ar-SY");
-          syncStatusLabel = "تتم المزامنة مع Firebase";
-          syncStatusTone = "pill-ok";
-        } catch (err) {
-          console.error("Firestore sync error:", err);
-          syncStatusLabel = "تعذّرت المزامنة مع Firebase";
-          syncStatusTone = "pill-err";
-          showToast("تعذّر الحفظ السحابي، تحقق من الاتصال");
-        } finally {
-          setTimeout(() => { isSavingToCloud = false; }, 250);
-          render();
-        }
       }
     }
 
@@ -1056,7 +1060,7 @@
     async function addProfitsToCapital(user) {
       const amt = Number(user.profitsBalance || 0);
       if (amt <= 0) return false;
-      user.capital = Number(user.capital || 0) + amt;
+      user.capital = Number((Number(user.capital || 0) + amt).toFixed(2));
       user.profitsBalance = 0;
       user.ledger = user.ledger || [];
       user.ledger.unshift({
@@ -1079,7 +1083,7 @@
     async function addReferralBalanceToCapital(user) {
       const amt = Number(user.referralBalance || 0);
       if (amt <= 0) return false;
-      user.capital = Number(user.capital || 0) + amt;
+      user.capital = Number((Number(user.capital || 0) + amt).toFixed(2));
       user.referralBalance = 0;
       user.ledger = user.ledger || [];
       user.ledger.unshift({
@@ -1132,14 +1136,15 @@
       }
 
       const prevCap = Number(u.capital || 0);
-      u.capital = newCap;
-      u.profitsBalance = newProfits;
+      const diffCap = Number((newCap - prevCap).toFixed(2));
+      u.capital = Number(newCap.toFixed(2));
+      u.profitsBalance = Number(newProfits.toFixed(2));
       u.ledger = u.ledger || [];
       u.ledger.unshift({
         id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-        kind: "تعديل رصيد يدوي من الإدارة",
+        kind: diffCap < 0 ? "تعديل رصيد يدوي من الإدارة (تخفيض)" : "تعديل رصيد يدوي من الإدارة",
         network: "BEP20",
-        amount: Math.abs(newCap - prevCap),
+        amount: Math.abs(diffCap),
         status: "معتمد",
         time: new Date().toLocaleString("ar-SY")
       });
@@ -2287,37 +2292,32 @@
           const adminAmt = Number((totalAmt * ADMIN_PROFIT_RATIO).toFixed(2));
           const nowStr = new Date().toLocaleString("ar-SY");
 
-          const shares = publicUsers.map(u => {
+          const eligibleUsers = publicUsers.filter(u => Number(u.capital || 0) > 0);
+          let allocatedSoFar = 0;
+
+          const shareMap = new Map();
+          eligibleUsers.forEach((u, idx) => {
             const cap = Number(u.capital || 0);
             const pct = (cap / totalCap) * 100;
-            const userProfit = Number(((cap / totalCap) * investorsPool).toFixed(2));
-            u.profitsBalance = Number(((Number(u.profitsBalance) || 0) + userProfit).toFixed(2));
-            u.ledger = u.ledger || [];
-            u.ledger.unshift({ id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), kind: "استلام أرباح", network: "BEP20", amount: userProfit, status: "موزّع", time: nowStr });
-            return { phone: u.phone, name: `${u.firstName} ${u.lastName}`, sharePercent: pct, amount: userProfit };
+            let userProfit = 0;
+            if (idx === eligibleUsers.length - 1) {
+              userProfit = Number(Math.max(0, investorsPool - allocatedSoFar).toFixed(2));
+            } else {
+              userProfit = Number(((cap / totalCap) * investorsPool).toFixed(2));
+              allocatedSoFar = Number((allocatedSoFar + userProfit).toFixed(2));
+            }
+            shareMap.set(u.id, { pct, userProfit });
           });
 
-          state.profitDistributions.unshift({ id: "dist_" + Date.now(), totalAmount: totalAmt, investorsPool, adminAmount: adminAmt, createdAt: nowStr, shares });
-          await saveState(true);
-          showToast("تم توزيع الأرباح بنجاح");
-          render();
-        });
-      }
+          const shares = publicUsers.map(u => {
+            const cap = Number(u.capital || 0);
+            const calc = shareMap.get(u.id) || { pct: cap > 0 ? (cap / totalCap) * 100 : 0, userProfit: 0 };
+            if (calc.userProfit > 0) {
+              u.profitsBalance = Number(((Number(u.profitsBalance) || 0) + calc.userProfit).toFixed(2));
+              u.ledger = u.ledger || [];
+              u.ledger.unshift({ id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), kind: "استلام أرباح", network: "BEP20", amount: calc.userProfit, status: "موزّع", time: nowStr });
+            }
+            return { phone: u.phone, name: `${u.firstName} ${u.lastName}`, sharePercent: calc.pct, amount: calc.userProfit };
+          });
 
-      if (activeAdminTab === "settings") {
-        body.innerHTML = `
-          <div class="card">
-            <h3>المحفظة والمزامنة (BEP20)</h3>
-            <div class="card-sub">
-              <div class="row-flex" style="justify-content:space-between;">
-                <span>حالة المزامنة التلقائية:</span>
-                <span class="pill ${syncStatusTone}">${syncStatusLabel}</span>
-              </div>
-              <div style="font-size:0.8rem; color:var(--muted); margin-top:6px;">
-                آخر تحديث: <span class="mono">${lastSyncTimeText}</span>
-              </div>
-            </div>
-            <form id="walletSettingsForm" style="margin-top:12px;">
-              <label for="adminWalletInput">عنوان محفظة الإدارة المستقبِلة (BEP20)</label>
-              <input type="text" id="adminWalletInput" class="mono" value="${state.adminWalletBEP20 || ADMIN_BEP20_WALLET}" required />
-            
+          state.profitDistributions.unshift({ id: "dist_" + Date.now(), totalAmount: totalAmt, investorsPool, adminAmount: admin
