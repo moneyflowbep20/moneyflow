@@ -983,6 +983,38 @@ function calcNextTradeDeduction(generalBalance, rate = 0.01) {
 function calcReferralBonus(referredDepositUsdt, rate = 0.05) {
   return Number((Number(referredDepositUsdt || 0) * Number(rate)).toFixed(6));
 }
+function getMoneyFlowSnapshot(stateOrConfig, generalBalance = 0, activeReferralsCount = 0, referredDepositUsdt = 0) {
+  const cfg = stateOrConfig || {};
+  const rules = {
+    network: cfg.network || "BNB Smart Chain (BEP20)",
+    minDepositUsdt: Number(cfg.minDepositUsdt ?? 200),
+    tradeDeductionRate: Number(cfg.tradeDeductionRate ?? 0.01),
+    tradeDurationMinutes: Number(cfg.tradeDurationMinutes ?? 30),
+    dailyTradesLimit: Number(cfg.dailyTradesLimit ?? 3),
+    targetTradingDays: Number(cfg.targetTradingDays ?? 30),
+    targetMultiplier: Number(cfg.targetMultiplier ?? 2),
+    referralCommissionRate: Number(cfg.referralCommissionRate ?? 0.05)
+  };
+
+  const badge = typeof getMoneyFlowBadge === "function"
+    ? getMoneyFlowBadge(activeReferralsCount, cfg.referralTiers)
+    : null;
+
+  const nextDeduction = typeof calcNextTradeDeduction === "function"
+    ? calcNextTradeDeduction(generalBalance, rules.tradeDeductionRate)
+    : Number((Number(generalBalance || 0) * rules.tradeDeductionRate).toFixed(6));
+
+  const referralBonus = typeof calcReferralBonus === "function"
+    ? calcReferralBonus(referredDepositUsdt, rules.referralCommissionRate)
+    : Number((Number(referredDepositUsdt || 0) * rules.referralCommissionRate).toFixed(6));
+
+  return {
+    rules,
+    badge,
+    nextDeduction,
+    referralBonus
+  };
+}
 
 
     onSnapshot(platformMainRef, (snap) => {
