@@ -334,7 +334,6 @@
 
     .pill-ok { background: var(--ok-soft); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.25); }
     .pill-warn { background: var(--warn-soft); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.25); }
-    .pill-err { background: var(--err-soft); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.28); }
     .pill-muted { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid var(--border); }
 
     .tabs {
@@ -690,9 +689,6 @@
     let logoTapCount = 0;
     let logoTapTimer = null;
     let isSavingToCloud = false;
-    let syncStatusLabel = "تتم المزامنة مع Firebase";
-    let syncStatusTone = "pill-ok";
-    let lastSyncTimeText = "جاهز للمزامنة";
 
     function cloneDefaultState() {
       return JSON.parse(JSON.stringify(defaultState));
@@ -813,7 +809,7 @@
       }
     }
 
-    async function saveState(syncCloud = true, toastAfterSync = "") {
+    async function saveState(syncCloud = true) {
       state = sanitizeState(state, true);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -821,29 +817,16 @@
         console.warn("Local storage save warning:", err);
       }
 
-      if (!syncCloud) return true;
-
-      isSavingToCloud = true;
-      syncStatusLabel = "المزامنة جارية مع Firebase...";
-      syncStatusTone = "pill-warn";
-      render();
-
-      try {
-        await setDoc(platformMainRef, buildCloudPayload(state), { merge: true });
-        lastSyncTimeText = new Date().toLocaleTimeString("ar-SY");
-        syncStatusLabel = "تتم المزامنة مع Firebase";
-        syncStatusTone = "pill-ok";
-        if (toastAfterSync) showToast(toastAfterSync);
-        return true;
-      } catch (err) {
-        console.error("Firestore sync error:", err);
-        syncStatusLabel = "تعذّرت المزامنة مع Firebase";
-        syncStatusTone = "pill-err";
-        showToast("تعذّر الحفظ السحابي، تحقق من الاتصال");
-        return false;
-      } finally {
-        setTimeout(() => { isSavingToCloud = false; }, 250);
-        render();
+      if (syncCloud) {
+        isSavingToCloud = true;
+        try {
+          await setDoc(platformMainRef, buildCloudPayload(state), { merge: true });
+        } catch (err) {
+          console.error("Firestore sync error:", err);
+          showToast("تعذّر الحفظ السحابي، تحقق من الاتصال");
+        } finally {
+          setTimeout(() => { isSavingToCloud = false; }, 250);
+        }
       }
     }
 
@@ -852,18 +835,12 @@
       if (snap.exists()) {
         state = sanitizeState(snap.data() || {}, true);
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
-        lastSyncTimeText = new Date().toLocaleTimeString("ar-SY");
-        syncStatusLabel = "تتم المزامنة مع Firebase";
-        syncStatusTone = "pill-ok";
         render();
       } else {
         saveState(true);
       }
     }, (err) => {
       console.error("Firestore snapshot error:", err);
-      syncStatusLabel = "تعذّرت المزامنة مع Firebase";
-      syncStatusTone = "pill-err";
-      render();
     });
 
     function showToast(msg) {
@@ -1060,7 +1037,7 @@
     async function addProfitsToCapital(user) {
       const amt = Number(user.profitsBalance || 0);
       if (amt <= 0) return false;
-      user.capital = Number((Number(user.capital || 0) + amt).toFixed(2));
+      user.capital = Number(user.capital || 0) + amt;
       user.profitsBalance = 0;
       user.ledger = user.ledger || [];
       user.ledger.unshift({
@@ -1083,7 +1060,7 @@
     async function addReferralBalanceToCapital(user) {
       const amt = Number(user.referralBalance || 0);
       if (amt <= 0) return false;
-      user.capital = Number((Number(user.capital || 0) + amt).toFixed(2));
+      user.capital = Number(user.capital || 0) + amt;
       user.referralBalance = 0;
       user.ledger = user.ledger || [];
       user.ledger.unshift({
@@ -1136,15 +1113,14 @@
       }
 
       const prevCap = Number(u.capital || 0);
-      const diffCap = Number((newCap - prevCap).toFixed(2));
-      u.capital = Number(newCap.toFixed(2));
-      u.profitsBalance = Number(newProfits.toFixed(2));
+      u.capital = newCap;
+      u.profitsBalance = newProfits;
       u.ledger = u.ledger || [];
       u.ledger.unshift({
         id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-        kind: diffCap < 0 ? "تعديل رصيد يدوي من الإدارة (تخفيض)" : "تعديل رصيد يدوي من الإدارة",
+        kind: "تعديل رصيد يدوي من الإدارة",
         network: "BEP20",
-        amount: Math.abs(diffCap),
+        amount: Math.abs(newCap - prevCap),
         status: "معتمد",
         time: new Date().toLocaleString("ar-SY")
       });
@@ -1722,10 +1698,6 @@
               </div>
               <span class="pill ${user.verificationStatus === "موثق" ? "pill-ok" : "pill-warn"}">${user.verificationStatus}</span>
             </div>
-            <div class="alert alert-warn">
-              <div><strong>1) مطابقة الاسم للهوية:</strong> تأكد أن الاسم المسجل (<strong>${user.firstName} ${user.patronymic} ${user.lastName}</strong>) مطابق تماماً لما هو مكتوب في الهوية الرسمية.</div>
-              <div style="margin-top:6px;"><strong>2) إرسال الهوية عبر تيليجرام:</strong> يُرجى إرسال صورة الهوية/التحقق مباشرة إلى حساب تيليجرام المعتمد <a href="${TELEGRAM_URL}" target="_blank" rel="noopener noreferrer" style="color:var(--gold); font-weight:700;">@${TELEGRAM_HANDLE}</a> لضمان وصولها بوضوح ومراجعتها بسرعة.</div>
-            </div>
             <div class="card-sub">
               <form id="verifyPhotoForm">
                 <label for="verifyPhotoInput">إرسال صور التحقق من الشخص للدعم</label>
@@ -1925,10 +1897,7 @@
               <h2>لوحة الإدارة — MoneyFlow</h2>
               <p>سجل المستخدمين النشط، التحقق، إثباتات الإيداع (BEP20)، الإحالات (5%)، وتوزيع الأرباح (70% / 30%).</p>
             </div>
-            <div class="row-flex">
-              <span class="pill ${syncStatusTone}">${syncStatusLabel}</span>
-              <span class="pill pill-ok">وضع الإدارة نشط</span>
-            </div>
+            <span class="pill pill-ok">وضع الإدارة نشط</span>
           </div>
           <div class="grid-4" style="margin-top:14px;">
             <div class="stat"><div class="stat-label">عدد المستخدمين</div><div class="stat-val">${totalUsers}</div></div>
@@ -2292,35 +2261,17 @@
           const adminAmt = Number((totalAmt * ADMIN_PROFIT_RATIO).toFixed(2));
           const nowStr = new Date().toLocaleString("ar-SY");
 
-          const eligibleUsers = publicUsers.filter(u => Number(u.capital || 0) > 0);
-          let allocatedSoFar = 0;
-
-          const shareMap = new Map();
-          eligibleUsers.forEach((u, idx) => {
-            const cap = Number(u.capital || 0);
-            const pct = (cap / totalCap) * 100;
-            let userProfit = 0;
-            if (idx === eligibleUsers.length - 1) {
-              userProfit = Number(Math.max(0, investorsPool - allocatedSoFar).toFixed(2));
-            } else {
-              userProfit = Number(((cap / totalCap) * investorsPool).toFixed(2));
-              allocatedSoFar = Number((allocatedSoFar + userProfit).toFixed(2));
-            }
-            shareMap.set(u.id, { pct, userProfit });
-          });
-
           const shares = publicUsers.map(u => {
             const cap = Number(u.capital || 0);
-            const calc = shareMap.get(u.id) || { pct: cap > 0 ? (cap / totalCap) * 100 : 0, userProfit: 0 };
-            if (calc.userProfit > 0) {
-              u.profitsBalance = Number(((Number(u.profitsBalance) || 0) + calc.userProfit).toFixed(2));
-              u.ledger = u.ledger || [];
-              u.ledger.unshift({ id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), kind: "استلام أرباح", network: "BEP20", amount: calc.userProfit, status: "موزّع", time: nowStr });
-            }
-            return { phone: u.phone, name: `${u.firstName} ${u.lastName}`, sharePercent: calc.pct, amount: calc.userProfit };
+            const pct = (cap / totalCap) * 100;
+            const userProfit = Number(((cap / totalCap) * investorsPool).toFixed(2));
+            u.profitsBalance = Number(((Number(u.profitsBalance) || 0) + userProfit).toFixed(2));
+            u.ledger = u.ledger || [];
+            u.ledger.unshift({ id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), kind: "استلام أرباح", network: "BEP20", amount: userProfit, status: "موزّع", time: nowStr });
+            return { phone: u.phone, name: `${u.firstName} ${u.lastName}`, sharePercent: pct, amount: userProfit };
           });
 
-          state.profitDistributions.unshift({ id: "dist_" + Date.now(), totalAmount: totalAmt, investorsPool, adminAmount: admin          state.profitDistributions.unshift({ id: "dist_" + Date.now(), totalAmount: totalAmt, investorsPool, adminAmount: adminAmt, createdAt: nowStr, shares });
+          state.profitDistributions.unshift({ id: "dist_" + Date.now(), totalAmount: totalAmt, investorsPool, adminAmount: adminAmt, createdAt: nowStr, shares });
           await saveState(true);
           showToast("تم توزيع الأرباح بنجاح");
           render();
@@ -2331,16 +2282,7 @@
         body.innerHTML = `
           <div class="card">
             <h3>المحفظة والمزامنة (BEP20)</h3>
-            <div class="card-sub">
-              <div class="row-flex" style="justify-content:space-between;">
-                <span>حالة المزامنة التلقائية:</span>
-                <span class="pill ${syncStatusTone}">${syncStatusLabel}</span>
-              </div>
-              <div style="font-size:0.8rem; color:var(--muted); margin-top:6px;">
-                آخر تحديث: <span class="mono">${lastSyncTimeText}</span>
-              </div>
-            </div>
-            <form id="walletSettingsForm" style="margin-top:12px;">
+            <form id="walletSettingsForm">
               <label for="adminWalletInput">عنوان محفظة الإدارة المستقبِلة (BEP20)</label>
               <input type="text" id="adminWalletInput" class="mono" value="${state.adminWalletBEP20 || ADMIN_BEP20_WALLET}" required />
               <label style="display:flex; align-items:center; gap:8px; margin-top:14px; cursor:pointer;">
@@ -2368,7 +2310,8 @@
         });
 
         document.getElementById("forceCloudSyncBtn")?.addEventListener("click", async () => {
-          await saveState(true, "تتم المزامنة مع Firebase");
+          await saveState(true);
+          showToast("تمت المزامنة السحابية مع Firestore");
         });
       }
     }
@@ -2376,4 +2319,4 @@
     render();
   </script>
 </body>
-</html>
+  </html>
