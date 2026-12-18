@@ -662,12 +662,15 @@
     const PLATFORM_BASE_URL = "https://moneyflowbep20.github.io/";
     const MIN_INVESTMENT_USDT = 200;
     const REFERRAL_RATE = 0.05;
+    const PROFIT_WITHDRAW_FEE_RATE = 0.10;
+    const COMPOUND_DAILY_RATE = 0.008;
+    const COMPOUND_CYCLE_DAYS = 30;
     const INVESTMENT_PACKAGES = [200, 500, 750, 1000, 1500, 2000];
     const INVESTOR_PROFIT_RATIO = 0.70;
     const ADMIN_PROFIT_RATIO = 0.30;
     const SIGNAL_WINDOW_MINUTES = 5;
     const SIGNAL_RESULT_DELAY_MS = 30 * 60 * 1000;
-    const STORAGE_KEY = "moneyflow_platform_final_v8";
+    const STORAGE_KEY = "moneyflow_platform_final_v10";
     const PENDING_REF_KEY = "moneyflow_pending_ref_v1";
 
     const SIGNAL_SLOTS = [
@@ -729,8 +732,17 @@
       return `${year}-${month}-${day}`;
     }
 
+    function calculateCompoundedValue(baseAmount, days = COMPOUND_CYCLE_DAYS, dailyRate = COMPOUND_DAILY_RATE) {
+      const base = Math.max(0, Number(baseAmount || 0));
+      const d = Math.max(0, Number(days || 0));
+      return Number((base * Math.pow(1 + dailyRate, d)).toFixed(2));
+    }
+
     function getActiveTradeSignalsSlot(now = new Date()) {
       const ms = now instanceof Date ? now.getTime() : Number(now);
+      const dayOfWeek = new Date(ms).getDay();
+      if (dayOfWeek === 0 || dayOfWeek === 6) return null;
+
       const { hour, minute } = getZonedParts(ms);
       const currentMinutes = hour * 60 + minute;
 
@@ -800,6 +812,9 @@
       hideAdminProfitShare: false,
       hasLiquidityDeficit: false,
       activeTradeCopyText: "XAU/USD | BUY",
+      compoundDailyRate: COMPOUND_DAILY_RATE,
+      compoundCycleDays: COMPOUND_CYCLE_DAYS,
+      profitWithdrawFeeRate: PROFIT_WITHDRAW_FEE_RATE,
       session: {
         currentPhone: null,
         isAdminLoggedIn: false,
@@ -850,7 +865,17 @@
     let logoTapCount = 0;
     let logoTapTimer = null;
     let isSavingToCloud = false;
-    let isActionBusy = false;
+    const txLocks = new Set();
+
+    function runOnce(lockKey, fn) {
+      if (txLocks.has(lockKey)) return Promise.resolve(false);
+      txLocks.add(lockKey);
+      return Promise.resolve()
+        .then(fn)
+        .finally(() => {
+          setTimeout(() => txLocks.delete(lockKey), 600);
+        });
+    }
 
     function cloneDefaultState() {
       return JSON.parse(JSON.stringify(defaultState));
@@ -865,10 +890,10 @@
         .map(u => ({
           ...u,
           phone: String(u.phone).trim(),
-          capital: Number(u.capital || 0),
-          profitsBalance: Number(u.profitsBalance || 0),
-          referralBalance: Number(u.referralBalance || 0),
-          totalReferralEarned: Number(u.totalReferralEarned || 0),
+          capital: Math.max(0, Number(u.capital || 0)),
+          profitsBalance: Math.max(0, Number(u.profitsBalance || 0)),
+          referralBalance: Math.max(0, Number(u.referralBalance || 0)),
+          totalReferralEarned: Math.max(0, Number(u.totalReferralEarned || 0)),
           referredBy: String(u.referredBy || "").trim(),
           copiedTrades: Array.isArray(u.copiedTrades) ? u.copiedTrades : [],
           ledger: Array.isArray(u.ledger) ? u.ledger : [],
@@ -882,6 +907,9 @@
         ...base,
         ...parsed,
         network: "BEP20",
+        compoundDailyRate: COMPOUND_DAILY_RATE,
+        compoundCycleDays: COMPOUND_CYCLE_DAYS,
+        profitWithdrawFeeRate: PROFIT_WITHDRAW_FEE_RATE,
         adminWalletBEP20: parsed.adminWalletBEP20 || parsed.adminWallet || ADMIN_BEP20_WALLET,
         adminWallet: parsed.adminWalletBEP20 || parsed.adminWallet || ADMIN_BEP20_WALLET,
         hideAdminProfitShare: Boolean(parsed.hideAdminProfitShare),
@@ -918,24 +946,15 @@
       return {
         network: "BEP20",
         minDepositUsdt: 200,
+        compoundDailyRate: COMPOUND_DAILY_RATE,
+        compoundCycleDays: COMPOUND_CYCLE_DAYS,
+        profitWithdrawFeeRate: PROFIT_WITHDRAW_FEE_RATE,
         tradeDeductionRate: 0.01,
         tradeDurationMinutes: 30,
         dailyTradesLimit: 3,
         targetTradingDays: 30,
         targetMultiplier: 2,
         referralCommissionRate: 0.05,
-        referralTiers: [
-          { rank: 1, minActiveReferrals: 7, badge: "وسام البداية النشطة" },
-          { rank: 2, minActiveReferrals: 15, badge: "وسام مُحيل متقدم" },
-          { rank: 3, minActiveReferrals: 25, badge: "وسام قائد فريق" },
-          { rank: 4, minActiveReferrals: 40, badge: "وسام مُحيل مؤثر" },
-          { rank: 5, minActiveReferrals: 60, badge: "وسام شريك نمو" },
-          { rank: 6, minActiveReferrals: 85, badge: "وسام قائد شبكة" },
-          { rank: 7, minActiveReferrals: 115, badge: "وسام مُحيل محترف" },
-          { rank: 8, minActiveReferrals: 150, badge: "وسام قائد إقليمي" },
-          { rank: 9, minActiveReferrals: 190, badge: "وسام سفير المنظومة" },
-          { rank: 10, minActiveReferrals: 240, badge: "وسام نخبة MoneyFlow" }
-        ],
         adminWalletBEP20: currentState.adminWalletBEP20 || ADMIN_BEP20_WALLET,
         adminWallet: currentState.adminWalletBEP20 || ADMIN_BEP20_WALLET,
         hideAdminProfitShare: Boolean(currentState.hideAdminProfitShare),
@@ -1093,13 +1112,6 @@
         time: nowStr
       });
 
-      referrer.messages = Array.isArray(referrer.messages) ? referrer.messages : [];
-      referrer.messages.push({
-        sender: "admin",
-        text: `تمت إضافة مكافأة إحالة (5%) بقيمة ${formatMoney(rewardAmount)} إلى رصيد مكافآتك بعد تأكيد إيداع المستثمر المُحال (${investorUser.firstName} ${investorUser.lastName}).`,
-        time: nowStr
-      });
-
       state.referralRewards.unshift({
         id: lockKey,
         type: "مكافأة إحالة (5%)",
@@ -1181,11 +1193,9 @@
     }
 
     async function addProfitsToCapital(user) {
-      if (isActionBusy) return false;
-      const amt = Number(user.profitsBalance || 0);
-      if (amt <= 0) return false;
-      isActionBusy = true;
-      try {
+      return runOnce(`reinvest_profits_${user.id}`, async () => {
+        const amt = Number(user.profitsBalance || 0);
+        if (amt <= 0) return false;
         user.capital = Number((Number(user.capital || 0) + amt).toFixed(2));
         user.profitsBalance = 0;
         user.ledger = user.ledger || [];
@@ -1204,17 +1214,13 @@
         showToast("تمت إضافة الأرباح إلى رأس المال");
         render();
         return true;
-      } finally {
-        isActionBusy = false;
-      }
+      });
     }
 
     async function addReferralBalanceToCapital(user) {
-      if (isActionBusy) return false;
-      const amt = Number(user.referralBalance || 0);
-      if (amt <= 0) return false;
-      isActionBusy = true;
-      try {
+      return runOnce(`reinvest_ref_${user.id}`, async () => {
+        const amt = Number(user.referralBalance || 0);
+        if (amt <= 0) return false;
         user.capital = Number((Number(user.capital || 0) + amt).toFixed(2));
         user.referralBalance = 0;
         user.ledger = user.ledger || [];
@@ -1233,9 +1239,7 @@
         showToast("تمت إضافة مكافأة الإحالة إلى رأس المال");
         render();
         return true;
-      } finally {
-        isActionBusy = false;
-      }
+      });
     }
 
     document.getElementById("brandSecretTrigger").addEventListener("click", () => {
@@ -1263,37 +1267,39 @@
       const u = state.users.find(x => x.id === editingBalanceUserId);
       if (!u) return;
 
-      const newCap = Number(document.getElementById("editCapitalInput").value);
-      const newProfits = Number(document.getElementById("editProfitsInput").value);
-      if (isNaN(newCap) || newCap < 0 || isNaN(newProfits) || newProfits < 0) {
-        showToast("يرجى إدخال أرصدة صحيحة غير سالبة");
-        return;
-      }
+      await runOnce(`edit_balance_${u.id}`, async () => {
+        const newCap = Number(document.getElementById("editCapitalInput").value);
+        const newProfits = Number(document.getElementById("editProfitsInput").value);
+        if (isNaN(newCap) || newCap < 0 || isNaN(newProfits) || newProfits < 0) {
+          showToast("يرجى إدخال أرصدة صحيحة غير سالبة");
+          return;
+        }
 
-      const prevCap = Number(u.capital || 0);
-      u.capital = newCap;
-      u.profitsBalance = newProfits;
-      u.ledger = u.ledger || [];
-      u.ledger.unshift({
-        id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-        kind: "تعديل رصيد يدوي من الإدارة",
-        network: "BEP20",
-        amount: Math.abs(newCap - prevCap),
-        status: "معتمد",
-        time: new Date().toLocaleString("ar-SY")
+        const prevCap = Number(u.capital || 0);
+        u.capital = newCap;
+        u.profitsBalance = newProfits;
+        u.ledger = u.ledger || [];
+        u.ledger.unshift({
+          id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+          kind: "تعديل رصيد يدوي من الإدارة",
+          network: "BEP20",
+          amount: Math.abs(newCap - prevCap),
+          status: "معتمد",
+          time: new Date().toLocaleString("ar-SY")
+        });
+
+        const refResult = awardReferralBonusIfEligible(u, newCap);
+
+        editingBalanceUserId = null;
+        document.getElementById("balanceEditModal").classList.remove("open");
+        await saveState(true);
+        if (refResult.awarded) {
+          showToast(`تم تحديث الرصيد وصرف مكافأة إحالة ${formatMoney(refResult.rewardAmount)} للمُحيل ${refResult.referrerName}`);
+        } else {
+          showToast("تم تحديث رصيد المستثمر دون زيادة تلقائية");
+        }
+        render();
       });
-
-      const refResult = awardReferralBonusIfEligible(u, newCap);
-
-      editingBalanceUserId = null;
-      document.getElementById("balanceEditModal").classList.remove("open");
-      await saveState(true);
-      if (refResult.awarded) {
-        showToast(`تم تحديث الرصيد وصرف مكافأة إحالة ${formatMoney(refResult.rewardAmount)} للمُحيل ${refResult.referrerName}`);
-      } else {
-        showToast("تم تحديث رصيد المستثمر دون زيادة تلقائية");
-      }
-      render();
     });
 
     document.getElementById("adminSecretForm").addEventListener("submit", async (e) => {
@@ -1424,7 +1430,7 @@
           <div class="row-flex" style="justify-content:space-between;">
             <div>
               <h1>MoneyFlow</h1>
-              <p>منصة الاستثمار على شبكة <strong>BEP20</strong> حصراً • الحد الأدنى للاستثمار: <strong>${MIN_INVESTMENT_USDT} USDT</strong>.</p>
+              <p>منصة الاستثمار على شبكة <strong>BEP20</strong> حصراً • الحد الأدنى للاستثمار: <strong>${MIN_INVESTMENT_USDT} USDT</strong> • معدل تراكم مرجعي: <strong>0.8%</strong> يومياً لدورة 30 يوم تداول.</p>
             </div>
             <span class="pill pill-ok">BEP20</span>
           </div>
@@ -1595,7 +1601,6 @@
       const adminWallet = state.adminWalletBEP20 || ADMIN_BEP20_WALLET;
       const profitsAmt = Number(user.profitsBalance || 0);
       const refBalanceAmt = Number(user.referralBalance || 0);
-      const hideAdminCol = Boolean(state.hideAdminProfitShare);
       const referralLink = getUserReferralLink(user);
       const referredUsers = getReferredUsersList(user);
       const confirmedReferralsCount = referredUsers.filter(ru =>
@@ -1608,6 +1613,8 @@
       const showCopyTradeButton = Boolean(activeSlot && !alreadyCopiedActiveSlot);
 
       if (activeUserNav === "home") {
+        const projected30d = calculateCompoundedValue(user.capital, COMPOUND_CYCLE_DAYS, COMPOUND_DAILY_RATE);
+
         root.innerHTML = `
           ${isPreviewMode ? `<div class="alert alert-warn" style="margin-bottom:14px;">وضع <strong>«عرض كما يظهر للآخرين»</strong>: معاينة مستثمر مكتمل التحقق والإيداع وقفل المحفظة.</div>` : ""}
 
@@ -1629,8 +1636,11 @@
               <div style="margin-top:10px; font-size:0.86rem; color:var(--muted); display:flex; gap:8px; justify-content:center; align-items:center; flex-wrap:wrap;">
                 <span>الأرباح الموزّعة:</span>
                 <button type="button" class="profit-trigger" id="inlineProfitToCapitalBtn" ${profitsAmt <= 0 ? "disabled" : ""}>${formatMoney(profitsAmt)}</button>
+                <span>• مكافآت الإحالة: <strong>${formatMoney(refBalanceAmt)}</strong></span>
                 <span>• النسبة: <strong>${sharePct.toFixed(2)}%</strong></span>
-                <span>• الشبكة: <strong class="mono">BEP20</strong></span>
+              </div>
+              <div style="margin-top:8px; font-size:0.8rem; color:var(--muted);">
+                تقدير تراكمي مرجعي لدورة 30 يوم تداول (0.8% يومياً دون سقف عند عدم السحب): <strong>${formatMoney(projected30d)}</strong>
               </div>
             </div>
 
@@ -1653,36 +1663,6 @@
                   <span class="pkg-sub">${idx === 0 ? "الحد الأدنى" : "باقة استثمار"} • BEP20</span>
                 </button>
               `).join("")}
-            </div>
-          </div>
-
-          <div class="card">
-            <h3>سجل توزيعات الأرباح</h3>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>التاريخ</th><th>إجمالي التوزيع</th><th>النسبة</th><th>حصتك</th>
-                    ${!hideAdminCol ? `<th>حصة الإدارة (30%)</th>` : ""}
-                  </tr>
-                </thead>
-                <tbody>
-                  ${state.profitDistributions.length === 0 ? `
-                    <tr><td colspan="${!hideAdminCol ? 5 : 4}" style="text-align:center; color:var(--muted);">لا توجد توزيعات أرباح مسجلة بعد.</td></tr>
-                  ` : state.profitDistributions.map(d => {
-                    const entry = (d.shares || []).find(s => s.phone === user.phone);
-                    return `
-                      <tr>
-                        <td>${d.createdAt}</td>
-                        <td>${formatMoney(d.totalAmount)}</td>
-                        <td>${entry ? entry.sharePercent.toFixed(2) + "%" : "0.00%"}</td>
-                        <td>${entry ? formatMoney(entry.amount) : formatMoney(0)}</td>
-                        ${!hideAdminCol ? `<td>${formatMoney(d.adminAmount || Number(d.totalAmount || 0) * ADMIN_PROFIT_RATIO)}</td>` : ""}
-                      </tr>
-                    `;
-                  }).join("")}
-                </tbody>
-              </table>
             </div>
           </div>
         `;
@@ -1714,7 +1694,7 @@
             <div class="row-flex" style="justify-content:space-between;">
               <div>
                 <h3>نسخ الصفقة وسجل الصفقات</h3>
-                <p>تظهر عبارة <strong>نسخ الصفقة</strong> لمدة <strong>5 دقائق</strong> عند المواعيد: <strong>11:00</strong>، <strong>4:30</strong>، <strong>7:00</strong>، وتختفي عند الضغط أو عند انتهاء الدقائق الخمس، وتظهر النتيجة في السجل بعد <strong>30 دقيقة</strong>.</p>
+                <p>تظهر عبارة <strong>نسخ الصفقة</strong> لمدة <strong>5 دقائق</strong> عند المواعيد: <strong>11:00</strong>، <strong>4:30</strong>، <strong>7:00</strong> (أيام التداول باستثناء السبت والأحد)، وتختفي عند الضغط أو انتهاء الدقائق الخمس، وتظهر النتيجة بعد <strong>30 دقيقة</strong>.</p>
               </div>
               <span class="pill pill-muted">5 د / نتيجة بعد 30 د</span>
             </div>
@@ -1798,6 +1778,9 @@
               ` : user.walletLocked ? `
                 <div class="alert alert-ok">المحفظة المستقبِلة مربوطة ومقفلة: <span class="mono"><strong>${user.recipientWallet}</strong></span></div>
                 <p style="margin-top:10px;">لتغيير المحفظة بعد القفل، تواصل مع الإدارة أو تيليجرام: <a href="${TELEGRAM_URL}" target="_blank" rel="noopener noreferrer" style="color:var(--gold); font-weight:700;">@${TELEGRAM_HANDLE}</a></p>
+                <div class="alert alert-warn">
+                  رسوم سحب الأرباح: <strong>10%</strong> • مكافآت الإحالة (5%) مفصولة في رصيد مستقل • سحب رأس المال يتطلب مراجعة وموافقة الإدارة.
+                </div>
                 <div class="card-sub">
                   <div>الأرباح الموزّعة المتاحة: <strong>${formatMoney(user.profitsBalance)}</strong></div>
                   <div style="margin-top:4px;">مكافآت الإحالة (5%) المتاحة: <strong>${formatMoney(user.referralBalance)}</strong></div>
@@ -1806,11 +1789,12 @@
                 <form id="sendFundsForm" style="margin-top:12px;">
                   <label for="sendSourceSelect">مصدر السحب</label>
                   <select id="sendSourceSelect">
-                    <option value="profits">الأرباح الموزّعة (${formatMoney(user.profitsBalance)})</option>
+                    <option value="profits">الأرباح الموزّعة (${formatMoney(user.profitsBalance)}) — رسوم 10%</option>
                     <option value="referral">مكافآت الإحالة 5% (${formatMoney(user.referralBalance)})</option>
                   </select>
                   <label for="sendAmount">مبلغ الإرسال (USDT - BEP20)</label>
                   <input type="number" id="sendAmount" step="0.01" min="0.01" required />
+                  <div id="sendFeePreview" class="stat-label" style="margin-top:6px;"></div>
                   <button type="submit" class="btn-primary" style="margin-top:12px;" ${totalWithdrawable <= 0 ? "disabled" : ""}>تأكيد الإرسال</button>
                 </form>
               ` : `
@@ -1827,16 +1811,13 @@
         document.getElementById("copyTradeBtn")?.addEventListener("click", async () => {
           const checkNow = new Date();
           const currentSlot = getActiveTradeSignalsSlot(checkNow);
-          if (!currentSlot || hasAlreadyCopiedSlotToday(user, currentSlot.id, checkNow.getTime()) || isActionBusy) {
+          if (!currentSlot || hasAlreadyCopiedSlotToday(user, currentSlot.id, checkNow.getTime())) {
             render();
             return;
           }
-          isActionBusy = true;
-          try {
+          await runOnce(`copy_trade_${user.id}_${currentSlot.id}_${getDayKey(checkNow.getTime())}`, async () => {
             const textToCopy = state.activeTradeCopyText || "XAU/USD | BUY";
-            try {
-              await navigator.clipboard?.writeText(textToCopy);
-            } catch {}
+            try { await navigator.clipboard?.writeText(textToCopy); } catch {}
 
             const nowMs = checkNow.getTime();
             user.copiedTrades = Array.isArray(user.copiedTrades) ? user.copiedTrades : [];
@@ -1851,14 +1832,10 @@
               outcomeLabel: state.hasLiquidityDeficit ? "خسارة (عجز مالي)" : "ناجحة (بانتظار التوزيع المعتمد)"
             });
 
-            if (!isPreviewMode) {
-              await saveState(true);
-            }
+            if (!isPreviewMode) await saveState(true);
             showToast("تم النسخ بنجاح");
             render();
-          } finally {
-            isActionBusy = false;
-          }
+          });
         });
 
         document.getElementById("copyWalletBtn")?.addEventListener("click", () => {
@@ -1867,9 +1844,7 @@
         });
 
         document.getElementById("notifyDepositSentBtn")?.addEventListener("click", async () => {
-          if (isActionBusy) return;
-          isActionBusy = true;
-          try {
+          await runOnce(`notify_deposit_${user.id}`, async () => {
             const nowStr = new Date().toLocaleString("ar-SY");
             if (user.depositStatus !== "معتمد") user.depositStatus = "بانتظار الاعتماد";
             user.ledger = user.ledger || [];
@@ -1892,55 +1867,80 @@
             }
             showToast("تم تسجيل الإبلاغ وإشعار الإدارة");
             render();
-          } finally {
-            isActionBusy = false;
-          }
+          });
         });
 
         document.getElementById("bindWalletForm")?.addEventListener("submit", async (e) => {
           e.preventDefault();
           const addr = document.getElementById("recipientWalletField").value.trim();
           if (!addr) return;
-          user.recipientWallet = addr;
-          user.walletLocked = true;
-          if (!isPreviewMode) {
-            addNotification("wallet_bound", `ربط وقفل المحفظة المستقبِلة للمستخدم ${user.firstName} ${user.lastName}: ${addr}`, user.phone);
-            await saveState(true);
-          }
-          showToast("تم ربط وقفل المحفظة المستقبِلة");
-          render();
+          await runOnce(`bind_wallet_${user.id}`, async () => {
+            user.recipientWallet = addr;
+            user.walletLocked = true;
+            if (!isPreviewMode) {
+              addNotification("wallet_bound", `ربط وقفل المحفظة المستقبِلة للمستخدم ${user.firstName} ${user.lastName}: ${addr}`, user.phone);
+              await saveState(true);
+            }
+            showToast("تم ربط وقفل المحفظة المستقبِلة");
+            render();
+          });
         });
+
+        const sendSourceSelect = document.getElementById("sendSourceSelect");
+        const sendAmountInput = document.getElementById("sendAmount");
+        const sendFeePreview = document.getElementById("sendFeePreview");
+        const updateFeePreview = () => {
+          if (!sendSourceSelect || !sendAmountInput || !sendFeePreview) return;
+          const amt = Number(sendAmountInput.value || 0);
+          if (amt <= 0 || sendSourceSelect.value !== "profits") {
+            sendFeePreview.textContent = "";
+            return;
+          }
+          const fee = Number((amt * PROFIT_WITHDRAW_FEE_RATE).toFixed(2));
+          const net = Number((amt - fee).toFixed(2));
+          sendFeePreview.textContent = `رسوم السحب (10%): ${formatMoney(fee)} • الصافي المتوقع: ${formatMoney(net)}`;
+        };
+        sendSourceSelect?.addEventListener("change", updateFeePreview);
+        sendAmountInput?.addEventListener("input", updateFeePreview);
 
         document.getElementById("sendFundsForm")?.addEventListener("submit", async (e) => {
           e.preventDefault();
-          if (isActionBusy) return;
           const source = document.getElementById("sendSourceSelect")?.value || "profits";
           const amt = Number(document.getElementById("sendAmount").value);
           if (isNaN(amt) || amt <= 0) { showToast("يرجى إدخال مبلغ صحيح"); return; }
 
-          isActionBusy = true;
-          try {
+          await runOnce(`send_funds_${user.id}`, async () => {
+            let feeAmount = 0;
+            let netAmount = amt;
+
             if (source === "referral") {
               if (amt > Number(user.referralBalance || 0)) { showToast("المبلغ يتجاوز رصيد مكافآت الإحالة المتاح"); return; }
               user.referralBalance = Number((Number(user.referralBalance || 0) - amt).toFixed(2));
             } else {
               if (amt > Number(user.profitsBalance || 0)) { showToast("المبلغ يتجاوز الأرباح المتاحة"); return; }
               user.profitsBalance = Number((Number(user.profitsBalance || 0) - amt).toFixed(2));
+              feeAmount = Number((amt * PROFIT_WITHDRAW_FEE_RATE).toFixed(2));
+              netAmount = Number((amt - feeAmount).toFixed(2));
             }
 
             const ledgerId = "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
-            const kindLabel = source === "referral" ? "طلب سحب مكافأة إحالة (5%)" : "طلب سحب أرباح";
+            const kindLabel = source === "referral"
+              ? "طلب سحب مكافأة إحالة (5%)"
+              : `طلب سحب أرباح (صافي بعد خصم 10% رسوم ${formatMoney(feeAmount)})`;
             user.ledger = user.ledger || [];
-            user.ledger.unshift({ id: ledgerId, kind: kindLabel, network: "BEP20", amount: amt, status: "قيد السحب", time: new Date().toLocaleString("ar-SY") });
+            user.ledger.unshift({ id: ledgerId, kind: kindLabel, network: "BEP20", amount: netAmount, fee: feeAmount, status: "قيد السحب", time: new Date().toLocaleString("ar-SY") });
             if (!isPreviewMode) {
-              addNotification("send_request", `${kindLabel} (${formatMoney(amt)}) من ${user.firstName} ${user.lastName} إلى محفظته: ${user.recipientWallet}`, user.phone, { ledgerId, amount: amt });
+              addNotification(
+                "send_request",
+                `${kindLabel} — صافي ${formatMoney(netAmount)} من ${user.firstName} ${user.lastName} إلى محفظته: ${user.recipientWallet}`,
+                user.phone,
+                { ledgerId, amount: netAmount }
+              );
               await saveState(true);
             }
             showToast("تم تسجيل طلب السحب وهو الآن قيد السحب لحين الإرسال إلى محفظتك");
             render();
-          } finally {
-            isActionBusy = false;
-          }
+          });
         });
       }
 
@@ -1980,9 +1980,7 @@
         `;
 
         document.getElementById("requestVerifyBtn")?.addEventListener("click", async () => {
-          if (isActionBusy) return;
-          isActionBusy = true;
-          try {
+          await runOnce(`req_verify_${user.id}`, async () => {
             const nowStr = new Date().toLocaleString("ar-SY");
             if (user.verificationStatus !== "موثق") user.verificationStatus = "بانتظار التحقق";
             user.messages.push({
@@ -1996,9 +1994,7 @@
             }
             showToast("تم إرسال طلب مراجعة التحقق للإدارة");
             render();
-          } finally {
-            isActionBusy = false;
-          }
+          });
         });
 
         document.getElementById("chatForm").addEventListener("submit", async (e) => {
@@ -2169,17 +2165,19 @@
             showToast("يرجى تعبئة الاسم والكنية واللقب");
             return;
           }
-          const oldFullName = `${user.firstName} ${user.patronymic} ${user.lastName}`.trim();
-          const newFullName = `${fName} ${pName} ${lName}`.trim();
-          user.firstName = fName;
-          user.patronymic = pName;
-          user.lastName = lName;
-          if (!isPreviewMode) {
-            addNotification("name_update", `تعديل اسم المستثمر (${user.phone}) من "${oldFullName}" إلى "${newFullName}"`, user.phone);
-            await saveState(true);
-          }
-          showToast("تم تحديث الاسم بنجاح");
-          render();
+          await runOnce(`edit_name_${user.id}`, async () => {
+            const oldFullName = `${user.firstName} ${user.patronymic} ${user.lastName}`.trim();
+            const newFullName = `${fName} ${pName} ${lName}`.trim();
+            user.firstName = fName;
+            user.patronymic = pName;
+            user.lastName = lName;
+            if (!isPreviewMode) {
+              addNotification("name_update", `تعديل اسم المستثمر (${user.phone}) من "${oldFullName}" إلى "${newFullName}"`, user.phone);
+              await saveState(true);
+            }
+            showToast("تم تحديث الاسم بنجاح");
+            render();
+          });
         });
 
         document.getElementById("profileCopyRefBtn")?.addEventListener("click", () => {
@@ -2193,9 +2191,7 @@
           render();
         });
       }
-    }
-
-    function renderAdminDashboard(root) {
+    }    function renderAdminDashboard(root) {
       const publicUsers = state.users.filter(u => u.phone !== ADMIN_PHONE && !u.isPreviewOnly);
       const totalUsers = publicUsers.length;
       const verifiedCount = publicUsers.filter(u => u.verificationStatus === "موثق").length;
@@ -2209,7 +2205,7 @@
           <div class="row-flex" style="justify-content:space-between;">
             <div>
               <h2>لوحة الإدارة — MoneyFlow</h2>
-              <p>سجل المستخدمين النشط، التحقق، الإيداع (BEP20)، الإحالات (5%)، وتوزيع الأرباح (70% / 30%).</p>
+              <p>سجل المستخدمين النشط، التحقق، الإيداع (BEP20)، الإحالات (5%)، رسوم السحب (10%)، وتوزيع الأرباح (70% / 30%).</p>
             </div>
             <span class="pill pill-ok">وضع الإدارة نشط</span>
           </div>
@@ -2312,11 +2308,13 @@
           btn.onclick = async () => {
             const u = state.users.find(x => x.id === btn.getAttribute("data-verify"));
             if (!u || u.verificationStatus === "موثق") return;
-            u.verificationStatus = "موثق";
-            u.messages.push({ sender: "admin", text: "تم توثيق حسابك بنجاح.", time: new Date().toLocaleString("ar-SY") });
-            await saveState(true);
-            showToast("تم توثيق الحساب بضغطة واحدة");
-            render();
+            await runOnce(`verify_${u.id}`, async () => {
+              u.verificationStatus = "موثق";
+              u.messages.push({ sender: "admin", text: "تم توثيق حسابك بنجاح.", time: new Date().toLocaleString("ar-SY") });
+              await saveState(true);
+              showToast("تم توثيق الحساب بضغطة واحدة");
+              render();
+            });
           };
         });
 
@@ -2324,16 +2322,18 @@
           btn.onclick = async () => {
             const u = state.users.find(x => x.id === btn.getAttribute("data-reopen-name"));
             if (!u) return;
-            u.verificationStatus = "بانتظار التحقق";
-            u.messages = Array.isArray(u.messages) ? u.messages : [];
-            u.messages.push({
-              sender: "admin",
-              text: "تمت إعادة فتح إمكانية تعديل الاسم الكامل، يرجى تحديث الاسم ثم إبلاغ الإدارة لإعادة التوثيق.",
-              time: new Date().toLocaleString("ar-SY")
+            await runOnce(`reopen_name_${u.id}`, async () => {
+              u.verificationStatus = "بانتظار التحقق";
+              u.messages = Array.isArray(u.messages) ? u.messages : [];
+              u.messages.push({
+                sender: "admin",
+                text: "تمت إعادة فتح إمكانية تعديل الاسم الكامل، يرجى تحديث الاسم ثم إبلاغ الإدارة لإعادة التوثيق.",
+                time: new Date().toLocaleString("ar-SY")
+              });
+              await saveState(true);
+              showToast("تمت إعادة فتح تعديل الاسم للمستثمر");
+              render();
             });
-            await saveState(true);
-            showToast("تمت إعادة فتح تعديل الاسم للمستثمر");
-            render();
           };
         });
 
@@ -2341,15 +2341,17 @@
           btn.onclick = async () => {
             const u = state.users.find(x => x.id === btn.getAttribute("data-approve"));
             if (!u) return;
-            u.depositStatus = "معتمد";
-            u.walletUnlocked = true;
-            u.ledger = u.ledger || [];
-            u.ledger.unshift({ id: "led_" + Date.now(), kind: "اعتماد الإيداع وفتح المحفظة", network: "BEP20", amount: 0, status: "معتمد", time: new Date().toLocaleString("ar-SY") });
-            u.messages.push({ sender: "admin", text: "تم اعتماد الإيداع وفتح ربط المحفظة المستقبِلة على شبكة BEP20.", time: new Date().toLocaleString("ar-SY") });
-            const refResult = awardReferralBonusIfEligible(u, Number(u.capital || 0));
-            await saveState(true);
-            showToast(refResult.awarded ? `تم اعتماد الإيداع وصرف مكافأة إحالة ${formatMoney(refResult.rewardAmount)} للمُحيل` : (refResult.reason === "referrer_not_deposited" ? "تم اعتماد الإيداع (المكافأة مؤجلة لحين إيداع المُحيل)" : "تم اعتماد الإيداع وفتح المحفظة بضغطة واحدة دون زيادة الرصيد"));
-            render();
+            await runOnce(`approve_dep_${u.id}`, async () => {
+              u.depositStatus = "معتمد";
+              u.walletUnlocked = true;
+              u.ledger = u.ledger || [];
+              u.ledger.unshift({ id: "led_" + Date.now(), kind: "اعتماد الإيداع وفتح المحفظة", network: "BEP20", amount: 0, status: "معتمد", time: new Date().toLocaleString("ar-SY") });
+              u.messages.push({ sender: "admin", text: "تم اعتماد الإيداع وفتح ربط المحفظة المستقبِلة على شبكة BEP20.", time: new Date().toLocaleString("ar-SY") });
+              const refResult = awardReferralBonusIfEligible(u, Number(u.capital || 0));
+              await saveState(true);
+              showToast(refResult.awarded ? `تم اعتماد الإيداع وصرف مكافأة إحالة ${formatMoney(refResult.rewardAmount)} للمُحيل` : (refResult.reason === "referrer_not_deposited" ? "تم اعتماد الإيداع (المكافأة مؤجلة لحين إيداع المُحيل)" : "تم اعتماد الإيداع وفتح المحفظة بضغطة واحدة دون زيادة الرصيد"));
+              render();
+            });
           };
         });
 
@@ -2357,14 +2359,16 @@
           btn.onclick = async () => {
             const u = state.users.find(x => x.id === btn.getAttribute("data-award-ref"));
             if (!u) return;
-            const res = awardReferralBonusIfEligible(u, Number(u.capital || 0));
-            if (!res.awarded) {
-              showToast(res.reason === "referrer_not_deposited" ? "لا يمكن الصرف لأن المُحيل لم يُتم إيداعاً معتمداً (≥ 200 USDT) بعد" : "المكافأة مصروفة مسبقاً أو شروط الإيداع المؤكد (≥ 200 USDT) غير مكتملة");
-              return;
-            }
-            await saveState(true);
-            showToast(`تم صرف مكافأة إحالة ${formatMoney(res.rewardAmount)} للمُحيل ${res.referrerName}`);
-            render();
+            await runOnce(`award_ref_${u.id}`, async () => {
+              const res = awardReferralBonusIfEligible(u, Number(u.capital || 0));
+              if (!res.awarded) {
+                showToast(res.reason === "referrer_not_deposited" ? "لا يمكن الصرف لأن المُحيل لم يُتم إيداعاً معتمداً (≥ 200 USDT) بعد" : "المكافأة مصروفة مسبقاً أو شروط الإيداع المؤكد (≥ 200 USDT) غير مكتملة");
+                return;
+              }
+              await saveState(true);
+              showToast(`تم صرف مكافأة إحالة ${formatMoney(res.rewardAmount)} للمُحيل ${res.referrerName}`);
+              render();
+            });
           };
         });
 
@@ -2377,16 +2381,15 @@
 
         body.querySelectorAll("[data-complete-withdraw]").forEach(btn => {
           btn.onclick = async () => {
-                        const u = state.users.find(x => x.id === btn.getAttribute("data-complete-withdraw"));
+            const u = state.users.find(x => x.id === btn.getAttribute("data-complete-withdraw"));
             if (!u) return;
-            const done = await completePendingWithdrawal(u);
-            if (!done) {
-              showToast("لا يوجد طلب سحب قيد السحب لهذا المستخدم");
-              return;
-            }
-            await saveState(true);
-            showToast("تم تأكيد الإرسال وتحويل حالة السحب إلى مكتمل");
-            render();
+            await runOnce(`complete_wd_${u.id}`, async () => {
+              const done = await completePendingWithdrawal(u);
+              if (!done) { showToast("لا يوجد طلب سحب قيد السحب لهذا المستخدم"); return; }
+              await saveState(true);
+              showToast("تم تأكيد الإرسال وتحويل حالة السحب إلى مكتمل");
+              render();
+            });
           };
         });
 
@@ -2394,13 +2397,15 @@
           btn.onclick = async () => {
             const u = state.users.find(x => x.id === btn.getAttribute("data-unlock"));
             if (!u) return;
-            u.walletLocked = false;
-            u.walletUnlocked = true;
-            u.recipientWallet = "";
-            u.messages.push({ sender: "admin", text: "تمت إعادة فتح ربط المحفظة المستقبِلة على شبكة BEP20.", time: new Date().toLocaleString("ar-SY") });
-            await saveState(true);
-            showToast("تمت إعادة فتح المحفظة");
-            render();
+            await runOnce(`unlock_${u.id}`, async () => {
+              u.walletLocked = false;
+              u.walletUnlocked = true;
+              u.recipientWallet = "";
+              u.messages.push({ sender: "admin", text: "تمت إعادة فتح ربط المحفظة المستقبِلة على شبكة BEP20.", time: new Date().toLocaleString("ar-SY") });
+              await saveState(true);
+              showToast("تمت إعادة فتح المحفظة");
+              render();
+            });
           };
         });
       }
@@ -2466,11 +2471,13 @@
             const ledgerId = btn.getAttribute("data-ledger-id") || null;
             const u = state.users.find(x => x.phone === phone);
             if (!u) return;
-            const done = await completePendingWithdrawal(u, ledgerId);
-            if (!done) { showToast("تم إكمال طلب السحب مسبقاً"); return; }
-            await saveState(true);
-            showToast("تم تأكيد الإرسال إلى محفظة المستثمر");
-            render();
+            await runOnce(`complete_wd_notif_${u.id}_${ledgerId || "all"}`, async () => {
+              const done = await completePendingWithdrawal(u, ledgerId);
+              if (!done) { showToast("تم إكمال طلب السحب مسبقاً"); return; }
+              await saveState(true);
+              showToast("تم تأكيد الإرسال إلى محفظة المستثمر");
+              render();
+            });
           };
         });
         body.querySelectorAll("[data-quick-reply]").forEach(btn => {
@@ -2556,6 +2563,25 @@
                 <button type="button" class="btn-ghost" id="toggleHideAdminShareBtn">${state.hideAdminProfitShare ? "إظهار حصة الإدارة (30%) للمستثمرين" : "إخفاء حصة الإدارة (30%) عن المستثمرين"}</button>
               </div>
             </form>
+            <div class="table-wrap" style="margin-top:16px;">
+              <table>
+                <thead>
+                  <tr><th>التاريخ</th><th>إجمالي التوزيع</th><th>حصة المستثمرين (70%)</th><th>حصة الإدارة (30%)</th></tr>
+                </thead>
+                <tbody>
+                  ${state.profitDistributions.length === 0 ? `
+                    <tr><td colspan="4" style="text-align:center; color:var(--muted);">لا توجد توزيعات أرباح مسجلة بعد.</td></tr>
+                  ` : state.profitDistributions.map(d => `
+                    <tr>
+                      <td>${d.createdAt}</td>
+                      <td>${formatMoney(d.totalAmount)}</td>
+                      <td>${formatMoney(d.investorsPool)}</td>
+                      <td>${formatMoney(d.adminAmount)}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
           </div>
         `;
 
@@ -2563,26 +2589,29 @@
           e.preventDefault();
           const totalProfit = Number(document.getElementById("totalProfitInput").value);
           if (isNaN(totalProfit) || totalProfit <= 0 || totalCap <= 0) return;
-          const investorsPool = Number((totalProfit * INVESTOR_PROFIT_RATIO).toFixed(2));
-          const adminShare = Number((totalProfit * ADMIN_PROFIT_RATIO).toFixed(2));
-          const nowStr = new Date().toLocaleString("ar-SY");
-          const shares = [];
 
-          state.users.forEach(u => {
-            const cap = Number(u.capital || 0);
-            if (cap <= 0) return;
-            const sharePercent = (cap / totalCap) * 100;
-            const amount = Number(((cap / totalCap) * investorsPool).toFixed(2));
-            u.profitsBalance = Number((Number(u.profitsBalance || 0) + amount).toFixed(2));
-            u.ledger = u.ledger || [];
-            u.ledger.unshift({ id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), kind: "توزيع أرباح (حصة 70%)", network: "BEP20", amount, status: "موزّع", time: nowStr });
-            shares.push({ phone: u.phone, sharePercent, amount });
+          await runOnce("distribute_profits", async () => {
+            const investorsPool = Number((totalProfit * INVESTOR_PROFIT_RATIO).toFixed(2));
+            const adminShare = Number((totalProfit * ADMIN_PROFIT_RATIO).toFixed(2));
+            const nowStr = new Date().toLocaleString("ar-SY");
+            const shares = [];
+
+            state.users.forEach(u => {
+              const cap = Number(u.capital || 0);
+              if (cap <= 0) return;
+              const sharePercent = (cap / totalCap) * 100;
+              const amount = Number(((cap / totalCap) * investorsPool).toFixed(2));
+              u.profitsBalance = Number((Number(u.profitsBalance || 0) + amount).toFixed(2));
+              u.ledger = u.ledger || [];
+              u.ledger.unshift({ id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), kind: "توزيع أرباح (حصة 70%)", network: "BEP20", amount, status: "موزّع", time: nowStr });
+              shares.push({ phone: u.phone, sharePercent, amount });
+            });
+
+            state.profitDistributions.unshift({ id: "dist_" + Date.now(), totalAmount: totalProfit, investorsPool, adminAmount: adminShare, createdAt: nowStr, shares });
+            await saveState(true);
+            showToast("تم توزيع الأرباح بنجاح");
+            render();
           });
-
-          state.profitDistributions.unshift({ id: "dist_" + Date.now(), totalAmount: totalProfit, investorsPool, adminAmount: adminShare, createdAt: nowStr, shares });
-          await saveState(true);
-          showToast("تم توزيع الأرباح بنجاح");
-          render();
         });
 
         document.getElementById("toggleHideAdminShareBtn")?.addEventListener("click", async () => {
@@ -2593,14 +2622,32 @@
       }
 
       if (activeAdminTab === "settings") {
+        const currentCopyText = String(state.activeTradeCopyText || "XAU/USD | BUY");
+        const [rawPair = "XAU/USD", rawDir = "BUY"] = currentCopyText.split("|").map(s => s.trim());
+        const currentPair = rawPair || "XAU/USD";
+        const currentDir = rawDir.toUpperCase() === "SELL" ? "SELL" : "BUY";
+
         body.innerHTML = `
           <div class="card">
             <h3>إعدادات المحفظة والصفقة والمزامنة (BEP20)</h3>
             <form id="adminSettingsForm">
               <label for="adminWalletInput">عنوان محفظة الإدارة (BEP20)</label>
               <input type="text" id="adminWalletInput" class="mono" value="${state.adminWalletBEP20 || ADMIN_BEP20_WALLET}" required />
-              <label for="tradeCopyInput">نص الصفقة النشط للنسخ</label>
-              <input type="text" id="tradeCopyInput" class="mono" value="${state.activeTradeCopyText || "XAU/USD | BUY"}" />
+
+              <div class="grid-2">
+                <div>
+                  <label for="activeTradePair">زوج التداول</label>
+                  <input type="text" id="activeTradePair" class="mono" value="${currentPair}" required />
+                </div>
+                <div>
+                  <label for="activeTradeDirection">اتجاه الصفقة</label>
+                  <select id="activeTradeDirection" class="mono">
+                    <option value="BUY" ${currentDir === "BUY" ? "selected" : ""}>BUY</option>
+                    <option value="SELL" ${currentDir === "SELL" ? "selected" : ""}>SELL</option>
+                  </select>
+                </div>
+              </div>
+
               <label for="liquidityDeficitSelect">حالة السيولة لنتيجة الصفقات</label>
               <select id="liquidityDeficitSelect">
                 <option value="false" ${!state.hasLiquidityDeficit ? "selected" : ""}>طبيعية (ناجحة)</option>
@@ -2617,15 +2664,16 @@
         document.getElementById("adminSettingsForm")?.addEventListener("submit", async (e) => {
           e.preventDefault();
           const w = document.getElementById("adminWalletInput").value.trim();
-          const copyTxt = document.getElementById("tradeCopyInput").value.trim();
+          const pair = (document.getElementById("activeTradePair")?.value || "XAU/USD").trim().toUpperCase() || "XAU/USD";
+          const dir = (document.getElementById("activeTradeDirection")?.value || "BUY").toUpperCase() === "SELL" ? "SELL" : "BUY";
           if (w) {
             state.adminWalletBEP20 = w;
             state.adminWallet = w;
           }
-          if (copyTxt) state.activeTradeCopyText = copyTxt;
+          state.activeTradeCopyText = `${pair} | ${dir}`;
           state.hasLiquidityDeficit = document.getElementById("liquidityDeficitSelect").value === "true";
           await saveState(true);
-          showToast("تم حفظ إعدادات المحفظة والصفقة ومزامنتها");
+          showToast(`تم حفظ الصفقة (${state.activeTradeCopyText}) ومزامنتها`);
           render();
         });
 
@@ -2669,11 +2717,11 @@
   }
 
   const TITLES = [
-  "سجل الصفقات",
-  "الفحالون عبر رابطك",
-  "سجل العمليات والأرباح"
-];
-
+    "سجل الصفقات",
+    "المُحالون عبر رابطك",
+    "سجل العمليات والأرباح",
+    "سجل توزيعات الأرباح"
+  ];
   const openState = new Map();
 
   function getHeadingEl(el) {
@@ -2751,8 +2799,7 @@
     scanAndWrap();
   });
   observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
-})(); 
-
+})();
 </script>
 </body>
 </html>
