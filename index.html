@@ -1243,26 +1243,78 @@ function getMoneyFlowSnapshot(stateOrConfig, generalBalance = 0, activeReferrals
       }, 30);
     }
 
-    async function addProfitsToCapital(user) {
-      if (isActionBusy) return false;
-      const amt = Number(user.profitsBalance || 0);
-      if (amt <= 0) return false;
-      isActionBusy = true;
-      try {
-        user.capital = Number(user.capital || 0) + amt;
-        user.profitsBalance = 0;
-        user.ledger = user.ledger || [];
-        user.ledger.unshift({
-          id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-          kind: "إضافة الأرباح إلى رأس المال الأساسي",
-          network: "BEP20",
-          amount: amt,
-          status: "مكتمل",
-          time: new Date().toLocaleString("ar-SY")
-        });
-        if (!user.isPreviewOnly) {
-          addNotification("reinvest", `${user.firstName} ${user.lastName} أضاف أرباحه (${formatMoney(amt)}) إلى رأس المال الأساسي`, user.phone);
-          await saveState(true);
+    const TRADING_CONFIG = {
+  tradeSizeRatio: 0.008, // 0.8% من رأس المال كحجم صفقة
+  pnlRatio: 0.6,         // 60% ربح أو خسارة من حجم الصفقة
+  withdrawalFeeRate: 0.1 // 10% رسوم سحب
+};
+
+async function addProfitsToCapital(user) {
+  return false;
+}
+
+async function runTradeAndRecord(user, outcome = "win", monthlyCap = Infinity) {
+  if (!user || isActionBusy) return false;
+  const capital = Number(user.capital || 0);
+  const currentProfit = Number(user.profitsBalance || 0);
+  const tradeSize = capital * TRADING_CONFIG.tradeSizeRatio;
+  if (capital <= 0 || tradeSize <= 0) return false;
+
+  isActionBusy = true;
+  try {
+    const sign = outcome === "loss" ? -1 : 1;
+    const rawPnl = tradeSize * TRADING_CONFIG.pnlRatio * sign;
+    const allowed = Math.max(0, monthlyCap - currentProfit);
+    const appliedPnl = rawPnl >= 0 ? Math.min(rawPnl, allowed) : rawPnl;
+
+    user.profitsBalance = currentProfit + appliedPnl;
+    user.ledger = user.ledger || [];
+    user.ledger.unshift({
+      id: "trd_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+      kind: outcome === "loss" ? "خسارة صفقة" : "ربح صفقة",
+      network: "BEP20",
+      amount: appliedPnl,
+      status: "مكتمل",
+      time: new Date().toLocaleString("ar-SY")
+    });
+
+    if (!user.isPreviewOnly) await saveState(true);
+    return true;
+  } finally {
+    isActionBusy = false;
+  }
+}
+
+async function withdrawProfitsOnly(user, amount) {
+  if (!user || isActionBusy) return false;
+  const available = Number(user.profitsBalance || 0);
+  const reqAmt = Number(amount || 0);
+  if (reqAmt <= 0 || reqAmt > available) return false;
+
+  isActionBusy = true;
+  try {
+    const fee = reqAmt * TRADING_CONFIG.withdrawalFeeRate;
+    const payout = reqAmt - fee;
+    user.profitsBalance = available - reqAmt;
+
+    user.ledger = user.ledger || [];
+    user.ledger.unshift({
+      id: "wdr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+      kind: "سحب أرباح",
+      network: "BEP20",
+      amount: payout,
+      fee,
+      status: "قيد المراجعة",
+      time: new Date().toLocaleString("ar-SY")
+    });
+
+    if (!user.isPreviewOnly) await saveState(true);
+    return { payout, fee };
+  } finally {
+    isActionBusy = false;
+  }
+}
+
         }
         showToast("تمت إضافة الأرباح إلى رأس المال الأساسي");
         render();
