@@ -702,21 +702,48 @@
     const db = getFirestore(app);
     const platformMainRef = doc(db, "platform_state", "main");
 
-    function getDayKey(ms = Date.now()) {
-      const d = new Date(ms);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    }
+   const TIMEZONE = "Asia/Damascus";
 
-    function getActiveTradeSignalSlot(now = new Date()) {
-      const currentMinutes = now.getHours() * 60 + now.getMinutes();
-      for (const slot of SIGNAL_SLOTS) {
-        const slotMinutes = slot.hour * 60 + slot.minute;
-        if (currentMinutes >= slotMinutes && currentMinutes < slotMinutes + SIGNAL_WINDOW_MINUTES) {
-          return slot;
-        }
-      }
-      return null;
+function getZonedParts(ms = Date.now(), timeZone = TIMEZONE) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  }).formatToParts(new Date(ms));
+
+  const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+  return {
+    year: map.year,
+    month: map.month,
+    day: map.day,
+    hour: Number(map.hour) % 24,
+    minute: Number(map.minute)
+  };
+}
+
+function getDayKey(ms = Date.now()) {
+  const { year, month, day } = getZonedParts(ms);
+  return `${year}-${month}-${day}`;
+}
+
+function getActiveTradeSignalsSlot(now = new Date()) {
+  const ms = now instanceof Date ? now.getTime() : Number(now);
+  const { hour, minute } = getZonedParts(ms);
+  const currentMinutes = hour * 60 + minute;
+
+  for (const slot of SIGNAL_SLOTS) {
+    const slotMinutes = slot.hour * 60 + slot.minute;
+    if (currentMinutes >= slotMinutes && currentMinutes < slotMinutes + SIGNAL_WINDOW_MINUTES) {
+      return slot;
     }
+  }
+  return null;
+}
+
 
     function hasAlreadyCopiedSlotToday(user, slotId, nowMs = Date.now()) {
       if (!user || !slotId || !Array.isArray(user.copiedTrades)) return false;
