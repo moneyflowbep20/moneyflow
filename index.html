@@ -1711,10 +1711,9 @@ async function withdrawProfitsOnly(user, amount) {
       ).length;
       const isReferrerDeposited = user.depositStatus === "معتمد" && Number(user.capital || 0) >= MIN_INVESTMENT_USDT;
       const nowObj = new Date();
-      const activeSlot = getActiveTradeSignalSlot(nowObj);
+      const activeSlot = getActiveTradeSignalsSlot(nowObj);
       const alreadyCopiedActiveSlot = activeSlot ? hasAlreadyCopiedSlotToday(user, activeSlot.id, nowObj.getTime()) : false;
       const showCopyTradeButton = Boolean(activeSlot && !alreadyCopiedActiveSlot);
-
       if (activeUserNav === "home") {
         root.innerHTML = `
           ${isPreviewMode ? `<div class="alert alert-warn" style="margin-bottom:14px;">وضع <strong>«عرض كما يظهر للآخرين»</strong>: معاينة مستثمر مكتمل التحقق والإيداع وقفل المحفظة.</div>` : ""}
@@ -1934,7 +1933,7 @@ async function withdrawProfitsOnly(user, amount) {
 
         document.getElementById("copyTradeBtn")?.addEventListener("click", async () => {
           const checkNow = new Date();
-          const currentSlot = getActiveTradeSignalSlot(checkNow);
+         const currentSlot = getActiveTradeSignalsSlot(checkNow);
           if (!currentSlot || hasAlreadyCopiedSlotToday(user, currentSlot.id, checkNow.getTime()) || isActionBusy) {
             render();
             return;
