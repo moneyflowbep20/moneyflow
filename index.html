@@ -1315,14 +1315,7 @@ async function withdrawProfitsOnly(user, amount) {
   }
 }
 
-        }
-        showToast("تمت إضافة الأرباح إلى رأس المال الأساسي");
-        render();
-        return true;
-      } finally {
-        isActionBusy = false;
-      }
-    }
+ 
 
     async function addReferralBalanceToCapital(user) {
       if (isActionBusy) return false;
