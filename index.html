@@ -2751,21 +2751,29 @@
     scanAndWrap();
   });
   observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
-})();function hideInvestorDistributions() {
-  const isAdmin = document.body.classList.contains("admin-view") || /admin/i.test(location.hash + location.pathname);
-  if (isAdmin) return;
-  document.querySelectorAll(".card, .box, section, div").forEach(el => {
-    if (el.children.length <= 6 && /سجل توزيعات الأرباح/.test(el.textContent || "")) {
-      const h = el.querySelector("h1, h2, h3, h4, .title, span, div");
-      if (h && /سجل توزيعات الأرباح/.test(h.textContent || "") && el.textContent.length < 220) {
-        el.style.setProperty("display", "none", "important");
-      }
+})(); 
+ function hideInvestorDistributions() {
+  const hasAdminBanner = /العودة لصفحة الإدارة|خروج من الإدارة/.test(document.body.innerText || "");
+  const isAdminPanel = document.body.classList.contains("admin-view") || /admin/i.test(location.hash + location.pathname);
+  if (isAdminPanel && !hasAdminBanner) return;
+
+  const headings = document.querySelectorAll("h1, h2, h3, h4, .card-title, .title");
+  headings.forEach(h => {
+    if (!/سجل توزيعات الأرباح/.test((h.textContent || "").trim())) return;
+    const card = h.closest(".card, .box, .panel, section, div");
+    if (!card) return;
+    if (card.querySelector("button, .btn") && card.querySelectorAll("tr").length === 0 && card.innerText.length < 120) {
+      card.style.setProperty("display", "none", "important");
+      return;
+    }
+    if (card.querySelector("table, thead, tbody, tr") || /إجمالي التوزيع/.test(card.innerText || "")) {
+      card.style.setProperty("display", "none", "important");
     }
   });
 }
 hideInvestorDistributions();
 new MutationObserver(hideInvestorDistributions).observe(document.documentElement, { childList: true, subtree: true });
-
+   
 </script>
 </body>
 </html>
