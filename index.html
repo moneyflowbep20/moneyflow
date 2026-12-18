@@ -665,12 +665,11 @@
     const INVESTMENT_PACKAGES = [200, 500, 750, 1000, 1500, 2000];
     const INVESTOR_PROFIT_RATIO = 0.70;
     const ADMIN_PROFIT_RATIO = 0.30;
-    const SIGNAL_WINDOW_MINUTES = 5;       // مدة ظهور زر نسخ الصفقة: 5 دقائق
-    const SIGNAL_RESULT_DELAY_MS = 30 * 60 * 1000; // ظهور النتيجة بعد 30 دقيقة
+    const SIGNAL_WINDOW_MINUTES = 5;
+    const SIGNAL_RESULT_DELAY_MS = 30 * 60 * 1000;
     const STORAGE_KEY = "moneyflow_platform_final_v8";
     const PENDING_REF_KEY = "moneyflow_pending_ref_v1";
 
-    // مواعيد نزول نسخ الصفقة اليومية: 11:00، 4:30، 7:00 (لمدة 5 دقائق لكل موعد)
     const SIGNAL_SLOTS = [
       { id: "slot_1100", label: "الساعة 11:00", hour: 11, minute: 0 },
       { id: "slot_1630", label: "الساعة 4:30", hour: 16, minute: 30 },
@@ -702,48 +701,47 @@
     const db = getFirestore(app);
     const platformMainRef = doc(db, "platform_state", "main");
 
-   const TIMEZONE = "Asia/Damascus";
+    const TIMEZONE = "Asia/Damascus";
 
-function getZonedParts(ms = Date.now(), timeZone = TIMEZONE) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false
-  }).formatToParts(new Date(ms));
+    function getZonedParts(ms = Date.now(), timeZone = TIMEZONE) {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      }).formatToParts(new Date(ms));
 
-  const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
-  return {
-    year: map.year,
-    month: map.month,
-    day: map.day,
-    hour: Number(map.hour) % 24,
-    minute: Number(map.minute)
-  };
-}
-
-function getDayKey(ms = Date.now()) {
-  const { year, month, day } = getZonedParts(ms);
-  return `${year}-${month}-${day}`;
-}
-
-function getActiveTradeSignalsSlot(now = new Date()) {
-  const ms = now instanceof Date ? now.getTime() : Number(now);
-  const { hour, minute } = getZonedParts(ms);
-  const currentMinutes = hour * 60 + minute;
-
-  for (const slot of SIGNAL_SLOTS) {
-    const slotMinutes = slot.hour * 60 + slot.minute;
-    if (currentMinutes >= slotMinutes && currentMinutes < slotMinutes + SIGNAL_WINDOW_MINUTES) {
-      return slot;
+      const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+      return {
+        year: map.year,
+        month: map.month,
+        day: map.day,
+        hour: Number(map.hour) % 24,
+        minute: Number(map.minute)
+      };
     }
-  }
-  return null;
-}
 
+    function getDayKey(ms = Date.now()) {
+      const { year, month, day } = getZonedParts(ms);
+      return `${year}-${month}-${day}`;
+    }
+
+    function getActiveTradeSignalsSlot(now = new Date()) {
+      const ms = now instanceof Date ? now.getTime() : Number(now);
+      const { hour, minute } = getZonedParts(ms);
+      const currentMinutes = hour * 60 + minute;
+
+      for (const slot of SIGNAL_SLOTS) {
+        const slotMinutes = slot.hour * 60 + slot.minute;
+        if (currentMinutes >= slotMinutes && currentMinutes < slotMinutes + SIGNAL_WINDOW_MINUTES) {
+          return slot;
+        }
+      }
+      return null;
+    }
 
     function hasAlreadyCopiedSlotToday(user, slotId, nowMs = Date.now()) {
       if (!user || !slotId || !Array.isArray(user.copiedTrades)) return false;
@@ -827,7 +825,7 @@ function getActiveTradeSignalsSlot(now = new Date()) {
       referralBalance: 0,
       totalReferralEarned: 0,
       referredBy: "",
-      recipientWallet:"",
+      recipientWallet: "",
       walletUnlocked: true,
       walletLocked: true,
       isPreviewOnly: true,
@@ -919,26 +917,25 @@ function getActiveTradeSignalsSlot(now = new Date()) {
 
       return {
         network: "BEP20",
-       minDepositUsdt: 200,
-      tradeDeductionRate: 0.01,
-      tradeDurationMinutes: 30,
-      dailyTradesLimit: 3,
-      targetTradingDays: 30,
-      targetMultiplier: 2,
-      referralCommissionRate: 0.05,
-      referralTiers: [
-        { rank: 1, minActiveReferrals: 7, badge: "وسام البداية النشطة" },
-        { rank: 2, minActiveReferrals: 15, badge: "وسام مُحيل متقدم" },
-        { rank: 3, minActiveReferrals: 25, badge: "وسام قائد فريق" },
-        { rank: 4, minActiveReferrals: 40, badge: "وسام مُحيل مؤثر" },
-        { rank: 5, minActiveReferrals: 60, badge: "وسام شريك نمو" },
-        { rank: 6, minActiveReferrals: 85, badge: "وسام قائد شبكة" },
-        { rank: 7, minActiveReferrals: 115, badge: "وسام مُحيل محترف" },
-        { rank: 8, minActiveReferrals: 150, badge: "وسام قائد إقليمي" },
-        { rank: 9, minActiveReferrals: 190, badge: "وسام سفير المنظومة" },
-        { rank: 10, minActiveReferrals: 240, badge: "وسام نخبة MoneyFlow" }
-      ],
-
+        minDepositUsdt: 200,
+        tradeDeductionRate: 0.01,
+        tradeDurationMinutes: 30,
+        dailyTradesLimit: 3,
+        targetTradingDays: 30,
+        targetMultiplier: 2,
+        referralCommissionRate: 0.05,
+        referralTiers: [
+          { rank: 1, minActiveReferrals: 7, badge: "وسام البداية النشطة" },
+          { rank: 2, minActiveReferrals: 15, badge: "وسام مُحيل متقدم" },
+          { rank: 3, minActiveReferrals: 25, badge: "وسام قائد فريق" },
+          { rank: 4, minActiveReferrals: 40, badge: "وسام مُحيل مؤثر" },
+          { rank: 5, minActiveReferrals: 60, badge: "وسام شريك نمو" },
+          { rank: 6, minActiveReferrals: 85, badge: "وسام قائد شبكة" },
+          { rank: 7, minActiveReferrals: 115, badge: "وسام مُحيل محترف" },
+          { rank: 8, minActiveReferrals: 150, badge: "وسام قائد إقليمي" },
+          { rank: 9, minActiveReferrals: 190, badge: "وسام سفير المنظومة" },
+          { rank: 10, minActiveReferrals: 240, badge: "وسام نخبة MoneyFlow" }
+        ],
         adminWalletBEP20: currentState.adminWalletBEP20 || ADMIN_BEP20_WALLET,
         adminWallet: currentState.adminWalletBEP20 || ADMIN_BEP20_WALLET,
         hideAdminProfitShare: Boolean(currentState.hideAdminProfitShare),
@@ -964,85 +961,25 @@ function getActiveTradeSignalsSlot(now = new Date()) {
     }
 
     async function saveState(syncCloud = true) {
-  state = sanitizeState(state, true);
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch (err) {
-    console.warn("Local storage save warning:", err);
-  }
+      state = sanitizeState(state, true);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn("Local storage save warning:", err);
+      }
 
-  if (syncCloud) {
-    isSavingToCloud = true;
-    try {
-      await setDoc(platformMainRef, buildCloudPayload(state), { merge: true });
-    } catch (err) {
-      console.error("Firestore sync error:", err);
-      showToast("تعذّر الحفظ السحابي، تحقق من الاتصال");
-    } finally {
-      setTimeout(() => { isSavingToCloud = false; }, 450);
+      if (syncCloud) {
+        isSavingToCloud = true;
+        try {
+          await setDoc(platformMainRef, buildCloudPayload(state), { merge: true });
+        } catch (err) {
+          console.error("Firestore sync error:", err);
+          showToast("تعذّر الحفظ السحابي، تحقق من الاتصال");
+        } finally {
+          setTimeout(() => { isSavingToCloud = false; }, 450);
+        }
+      }
     }
-  }
-}
-function getMoneyFlowBadge(activeReferralsCount, tiers) {
-  const list = Array.isArray(tiers) ? tiers : [
-    { rank: 1, minActiveReferrals: 7, badge: "وسام البداية النشطة" },
-    { rank: 2, minActiveReferrals: 15, badge: "وسام مُحيل متقدم" },
-    { rank: 3, minActiveReferrals: 25, badge: "وسام قائد فريق" },
-    { rank: 4, minActiveReferrals: 40, badge: "وسام مُحيل مؤثر" },
-    { rank: 5, minActiveReferrals: 60, badge: "وسام شريك نمو" },
-    { rank: 6, minActiveReferrals: 85, badge: "وسام قائد شبكة" },
-    { rank: 7, minActiveReferrals: 115, badge: "وسام مُحيل محترف" },
-    { rank: 8, minActiveReferrals: 150, badge: "وسام قائد إقليمي" },
-    { rank: 9, minActiveReferrals: 190, badge: "وسام سفير المنظومة" },
-    { rank: 10, minActiveReferrals: 240, badge: "وسام نخبة MoneyFlow" }
-  ];
-  let matched = null;
-  for (const t of list) {
-    if (Number(activeReferralsCount || 0) >= t.minActiveReferrals) matched = t;
-  }
-  return matched;
-}
-
-function calcNextTradeDeduction(generalBalance, rate = 0.01) {
-  return Number((Number(generalBalance || 0) * Number(rate)).toFixed(6));
-}
-
-function calcReferralBonus(referredDepositUsdt, rate = 0.05) {
-  return Number((Number(referredDepositUsdt || 0) * Number(rate)).toFixed(6));
-}
-function getMoneyFlowSnapshot(stateOrConfig, generalBalance = 0, activeReferralsCount = 0, referredDepositUsdt = 0) {
-  const cfg = stateOrConfig || {};
-  const rules = {
-    network: cfg.network || "BNB Smart Chain (BEP20)",
-    minDepositUsdt: Number(cfg.minDepositUsdt ?? 200),
-    tradeDeductionRate: Number(cfg.tradeDeductionRate ?? 0.01),
-    tradeDurationMinutes: Number(cfg.tradeDurationMinutes ?? 30),
-    dailyTradesLimit: Number(cfg.dailyTradesLimit ?? 3),
-    targetTradingDays: Number(cfg.targetTradingDays ?? 30),
-    targetMultiplier: Number(cfg.targetMultiplier ?? 2),
-    referralCommissionRate: Number(cfg.referralCommissionRate ?? 0.05)
-  };
-
-  const badge = typeof getMoneyFlowBadge === "function"
-    ? getMoneyFlowBadge(activeReferralsCount, cfg.referralTiers)
-    : null;
-
-  const nextDeduction = typeof calcNextTradeDeduction === "function"
-    ? calcNextTradeDeduction(generalBalance, rules.tradeDeductionRate)
-    : Number((Number(generalBalance || 0) * rules.tradeDeductionRate).toFixed(6));
-
-  const referralBonus = typeof calcReferralBonus === "function"
-    ? calcReferralBonus(referredDepositUsdt, rules.referralCommissionRate)
-    : Number((Number(referredDepositUsdt || 0) * rules.referralCommissionRate).toFixed(6));
-
-  return {
-    rules,
-    badge,
-    nextDeduction,
-    referralBonus
-  };
-}
-
 
     onSnapshot(platformMainRef, (snap) => {
       if (isSavingToCloud) return;
@@ -1243,79 +1180,34 @@ function getMoneyFlowSnapshot(stateOrConfig, generalBalance = 0, activeReferrals
       }, 30);
     }
 
-    const TRADING_CONFIG = {
-  tradeSizeRatio: 0.008, // 0.8% من رأس المال كحجم صفقة
-  pnlRatio: 0.6,         // 60% ربح أو خسارة من حجم الصفقة
-  withdrawalFeeRate: 0.1 // 10% رسوم سحب
-};
-
-async function addProfitsToCapital(user) {
-  return false;
-}
-
-async function runTradeAndRecord(user, outcome = "win", monthlyCap = Infinity) {
-  if (!user || isActionBusy) return false;
-  const capital = Number(user.capital || 0);
-  const currentProfit = Number(user.profitsBalance || 0);
-  const tradeSize = capital * TRADING_CONFIG.tradeSizeRatio;
-  if (capital <= 0 || tradeSize <= 0) return false;
-
-  isActionBusy = true;
-  try {
-    const sign = outcome === "loss" ? -1 : 1;
-    const rawPnl = tradeSize * TRADING_CONFIG.pnlRatio * sign;
-    const allowed = Math.max(0, monthlyCap - currentProfit);
-    const appliedPnl = rawPnl >= 0 ? Math.min(rawPnl, allowed) : rawPnl;
-
-    user.profitsBalance = currentProfit + appliedPnl;
-    user.ledger = user.ledger || [];
-    user.ledger.unshift({
-      id: "trd_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
-      kind: outcome === "loss" ? "خسارة صفقة" : "ربح صفقة",
-      network: "BEP20",
-      amount: appliedPnl,
-      status: "مكتمل",
-      time: new Date().toLocaleString("ar-SY")
-    });
-
-    if (!user.isPreviewOnly) await saveState(true);
-    return true;
-  } finally {
-    isActionBusy = false;
-  }
-}
-
-async function withdrawProfitsOnly(user, amount) {
-  if (!user || isActionBusy) return false;
-  const available = Number(user.profitsBalance || 0);
-  const reqAmt = Number(amount || 0);
-  if (reqAmt <= 0 || reqAmt > available) return false;
-
-  isActionBusy = true;
-  try {
-    const fee = reqAmt * TRADING_CONFIG.withdrawalFeeRate;
-    const payout = reqAmt - fee;
-    user.profitsBalance = available - reqAmt;
-
-    user.ledger = user.ledger || [];
-    user.ledger.unshift({
-      id: "wdr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
-      kind: "سحب أرباح",
-      network: "BEP20",
-      amount: payout,
-      fee,
-      status: "قيد المراجعة",
-      time: new Date().toLocaleString("ar-SY")
-    });
-
-    if (!user.isPreviewOnly) await saveState(true);
-    return { payout, fee };
-  } finally {
-    isActionBusy = false;
-  }
-}
-
- 
+    async function addProfitsToCapital(user) {
+      if (isActionBusy) return false;
+      const amt = Number(user.profitsBalance || 0);
+      if (amt <= 0) return false;
+      isActionBusy = true;
+      try {
+        user.capital = Number((Number(user.capital || 0) + amt).toFixed(2));
+        user.profitsBalance = 0;
+        user.ledger = user.ledger || [];
+        user.ledger.unshift({
+          id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+          kind: "إعادة استثمار الأرباح إلى رأس المال",
+          network: "BEP20",
+          amount: amt,
+          status: "مكتمل",
+          time: new Date().toLocaleString("ar-SY")
+        });
+        if (!user.isPreviewOnly) {
+          addNotification("reinvest_profits", `${user.firstName} ${user.lastName} أعاد استثمار الأرباح (${formatMoney(amt)}) في رأس المال`, user.phone);
+          await saveState(true);
+        }
+        showToast("تمت إضافة الأرباح إلى رأس المال");
+        render();
+        return true;
+      } finally {
+        isActionBusy = false;
+      }
+    }
 
     async function addReferralBalanceToCapital(user) {
       if (isActionBusy) return false;
@@ -1323,7 +1215,7 @@ async function withdrawProfitsOnly(user, amount) {
       if (amt <= 0) return false;
       isActionBusy = true;
       try {
-        user.capital = Number(user.capital || 0) + amt;
+        user.capital = Number((Number(user.capital || 0) + amt).toFixed(2));
         user.referralBalance = 0;
         user.ledger = user.ledger || [];
         user.ledger.unshift({
@@ -1714,6 +1606,7 @@ async function withdrawProfitsOnly(user, amount) {
       const activeSlot = getActiveTradeSignalsSlot(nowObj);
       const alreadyCopiedActiveSlot = activeSlot ? hasAlreadyCopiedSlotToday(user, activeSlot.id, nowObj.getTime()) : false;
       const showCopyTradeButton = Boolean(activeSlot && !alreadyCopiedActiveSlot);
+
       if (activeUserNav === "home") {
         root.innerHTML = `
           ${isPreviewMode ? `<div class="alert alert-warn" style="margin-bottom:14px;">وضع <strong>«عرض كما يظهر للآخرين»</strong>: معاينة مستثمر مكتمل التحقق والإيداع وقفل المحفظة.</div>` : ""}
@@ -1933,7 +1826,7 @@ async function withdrawProfitsOnly(user, amount) {
 
         document.getElementById("copyTradeBtn")?.addEventListener("click", async () => {
           const checkNow = new Date();
-         const currentSlot = getActiveTradeSignalsSlot(checkNow);
+          const currentSlot = getActiveTradeSignalsSlot(checkNow);
           if (!currentSlot || hasAlreadyCopiedSlotToday(user, currentSlot.id, checkNow.getTime()) || isActionBusy) {
             render();
             return;
@@ -2300,7 +2193,9 @@ async function withdrawProfitsOnly(user, amount) {
           render();
         });
       }
-    }    function renderAdminDashboard(root) {
+    }
+
+    function renderAdminDashboard(root) {
       const publicUsers = state.users.filter(u => u.phone !== ADMIN_PHONE && !u.isPreviewOnly);
       const totalUsers = publicUsers.length;
       const verifiedCount = publicUsers.filter(u => u.verificationStatus === "موثق").length;
@@ -2482,10 +2377,13 @@ async function withdrawProfitsOnly(user, amount) {
 
         body.querySelectorAll("[data-complete-withdraw]").forEach(btn => {
           btn.onclick = async () => {
-            const u = state.users.find(x => x.id === btn.getAttribute("data-complete-withdraw"));
+                        const u = state.users.find(x => x.id === btn.getAttribute("data-complete-withdraw"));
             if (!u) return;
             const done = await completePendingWithdrawal(u);
-            if (!done) { showToast("لا توجد عمليات قيد السحب لهذا المستخدم"); return; }
+            if (!done) {
+              showToast("لا يوجد طلب سحب قيد السحب لهذا المستخدم");
+              return;
+            }
             await saveState(true);
             showToast("تم تأكيد الإرسال وتحويل حالة السحب إلى مكتمل");
             render();
@@ -2499,8 +2397,9 @@ async function withdrawProfitsOnly(user, amount) {
             u.walletLocked = false;
             u.walletUnlocked = true;
             u.recipientWallet = "";
+            u.messages.push({ sender: "admin", text: "تمت إعادة فتح ربط المحفظة المستقبِلة على شبكة BEP20.", time: new Date().toLocaleString("ar-SY") });
             await saveState(true);
-            showToast("تمت إعادة فتح المحفظة المستقبِلة");
+            showToast("تمت إعادة فتح المحفظة");
             render();
           };
         });
@@ -2510,44 +2409,37 @@ async function withdrawProfitsOnly(user, amount) {
         body.innerHTML = `
           <div class="card">
             <div class="row-flex" style="justify-content:space-between;">
-              <h3>التنبيهات</h3>
-              <button type="button" class="btn-ghost btn-sm" id="markReadBtn">تعليم الكل كمقروء</button>
+              <div><h3>التنبيهات والردود المباشرة</h3><p>إشعارات الحسابات الجديدة، الإيداعات، المحافظ، طلبات السحب، والرسائل.</p></div>
+              <button type="button" class="btn-ghost btn-sm" id="markAllReadBtn">تعليم الكل كمقروء</button>
             </div>
-            <div style="margin-top:12px;">
-              ${state.notifications.length === 0 ? `<p>لا توجد تنبيهات حالياً.</p>` : state.notifications.map(n => {
-                const canReply = Boolean(n.targetPhone);
-                const isOpen = openReplyNotifId === n.id;
-                const targetUser = canReply ? state.users.find(u => u.phone === n.targetPhone) : null;
-                const isWithdrawReq = n.type === "send_request" && targetUser && Array.isArray(targetUser.ledger) &&
-                  targetUser.ledger.some(item => item && item.status === "قيد السحب" && (!n.ledgerId || item.id === n.ledgerId));
+            <div class="user-cards-list">
+              ${state.notifications.length === 0 ? `<p style="text-align:center; color:var(--muted);">لا توجد تنبيهات حالياً.</p>` : state.notifications.map(n => {
+                const targetUser = n.targetPhone ? state.users.find(u => u.phone === n.targetPhone) : null;
+                const isReplyOpen = openReplyNotifId === n.id;
+                const isWithdrawReq = n.type === "send_request" && targetUser && hasPendingWithdrawal(targetUser);
                 return `
-                  <div class="card-sub">
+                  <div class="user-item-card">
                     <div class="notif-header">
-                      <strong class="notif-title">${n.message}</strong>
+                      <div class="notif-title">${n.message}</div>
                       <div class="notif-actions">
                         <span class="pill ${n.readByAdmin ? "pill-muted" : "pill-warn"}">${n.readByAdmin ? "مقروء" : "جديد"}</span>
-                        ${isWithdrawReq ? `<button type="button" class="btn-success btn-sm" data-send-withdraw-phone="${n.targetPhone}" data-send-withdraw-lid="${n.ledgerId || ""}">تأكيد إرسال السحب</button>` : ""}
-                        ${canReply ? `<button type="button" class="btn-primary btn-sm" data-toggle-reply="${n.id}">${isOpen ? "إغلاق الرد" : "رد"}</button>` : ""}
+                        ${targetUser ? `<button type="button" class="btn-primary btn-sm" data-toggle-reply="${n.id}">${isReplyOpen ? "إغلاق الرد" : "رد"}</button>` : ""}
+                        ${isWithdrawReq ? `<button type="button" class="btn-success btn-sm" data-complete-withdraw-notif="${n.targetPhone}" data-ledger-id="${n.ledgerId || ""}">تأكيد الإرسال</button>` : ""}
+                        <button type="button" class="btn-ghost btn-sm" data-read="${n.id}">مقروء</button>
+                        <button type="button" class="btn-danger btn-sm" data-del-notif="${n.id}">حذف</button>
                       </div>
                     </div>
-                    <div class="notif-meta">
-                      <span>${n.createdAt}</span>
-                      ${n.targetPhone ? `<span class="mono">${n.targetPhone}</span>` : ""}
-                    </div>
-
-                    ${canReply && isOpen ? `
-                      <form class="notif-reply-form" data-reply-phone="${n.targetPhone}" data-reply-nid="${n.id}" style="margin-top:10px;">
-                        ${targetUser ? `<div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">إرسال رد مباشر إلى محادثة: <strong>${targetUser.firstName} ${targetUser.lastName}</strong></div>` : ""}
+                    <div class="notif-meta"><span>${n.createdAt}</span>${targetUser ? `<span class="mono">${targetUser.phone}</span>` : ""}</div>
+                    ${isReplyOpen && targetUser ? `
+                      <div class="card-sub">
                         <div class="row-flex" style="margin-bottom:8px;">
-                          ${QUICK_ADMIN_REPLIES.map((qr, i) => `
-                            <button type="button" class="btn-ghost btn-sm" data-quick-reply="${i}">${qr.label}</button>
-                          `).join("")}
+                          ${QUICK_ADMIN_REPLIES.map((qr, idx) => `<button type="button" class="btn-ghost btn-sm" data-quick-reply="${n.id}" data-qidx="${idx}">${qr.label}</button>`).join("")}
                         </div>
-                        <div class="row-flex">
-                          <input type="text" class="notif-reply-input" placeholder="اكتب ردك على المستثمر هنا..." required style="flex:1;" />
-                          <button type="submit" class="btn-success btn-sm">إرسال الرد</button>
-                        </div>
-                      </form>
+                        <form data-reply-form="${n.id}">
+                          <textarea rows="2" id="replyText_${n.id}" placeholder="اكتب رد الإدارة إلى ${targetUser.firstName} ${targetUser.lastName}..." required></textarea>
+                          <div class="row-flex" style="margin-top:8px;"><button type="submit" class="btn-success btn-sm">إرسال الرد</button></div>
+                        </form>
+                      </div>
                     ` : ""}
                   </div>
                 `;
@@ -2556,106 +2448,91 @@ async function withdrawProfitsOnly(user, amount) {
           </div>
         `;
 
-        document.getElementById("markReadBtn").onclick = async () => {
+        document.getElementById("markAllReadBtn")?.addEventListener("click", async () => {
           state.notifications.forEach(n => { n.readByAdmin = true; });
           await saveState(true);
           render();
-        };
-
-        body.querySelectorAll("[data-send-withdraw-phone]").forEach(btn => {
-          btn.onclick = async () => {
-            const u = state.users.find(x => x.phone === btn.getAttribute("data-send-withdraw-phone"));
-            if (!u) return;
-            const done = await completePendingWithdrawal(u, btn.getAttribute("data-send-withdraw-lid") || null);
-            if (!done) { showToast("تم إرسال هذا الطلب مسبقاً"); return; }
-            await saveState(true);
-            showToast("تم إرسال الأرباح وتحديث حالة السحب إلى مكتمل");
-            render();
-          };
         });
-
         body.querySelectorAll("[data-toggle-reply]").forEach(btn => {
           btn.onclick = () => {
-            const nid = btn.getAttribute("data-toggle-reply");
-            openReplyNotifId = openReplyNotifId === nid ? null : nid;
+            const id = btn.getAttribute("data-toggle-reply");
+            openReplyNotifId = openReplyNotifId === id ? null : id;
             renderAdminDashboard(root);
-            if (openReplyNotifId) {
-              setTimeout(() => {
-                const inp = body.querySelector(`.notif-reply-form[data-reply-nid="${openReplyNotifId}"] .notif-reply-input`);
-                if (inp) inp.focus();
-              }, 20);
-            }
           };
         });
-
-        body.querySelectorAll(".notif-reply-form").forEach(form => {
-          form.querySelectorAll("[data-quick-reply]").forEach(qBtn => {
-            qBtn.onclick = () => {
-              const idx = Number(qBtn.getAttribute("data-quick-reply"));
-              const inp = form.querySelector(".notif-reply-input");
-              if (inp && QUICK_ADMIN_REPLIES[idx]) { inp.value = QUICK_ADMIN_REPLIES[idx].text; inp.focus(); }
-            };
-          });
-
-          form.addEventListener("submit", async (e) => {
+        body.querySelectorAll("[data-complete-withdraw-notif]").forEach(btn => {
+          btn.onclick = async () => {
+            const phone = btn.getAttribute("data-complete-withdraw-notif");
+            const ledgerId = btn.getAttribute("data-ledger-id") || null;
+            const u = state.users.find(x => x.phone === phone);
+            if (!u) return;
+            const done = await completePendingWithdrawal(u, ledgerId);
+            if (!done) { showToast("تم إكمال طلب السحب مسبقاً"); return; }
+            await saveState(true);
+            showToast("تم تأكيد الإرسال إلى محفظة المستثمر");
+            render();
+          };
+        });
+        body.querySelectorAll("[data-quick-reply]").forEach(btn => {
+          btn.onclick = () => {
+            const nid = btn.getAttribute("data-quick-reply");
+            const qidx = Number(btn.getAttribute("data-qidx"));
+            const ta = document.getElementById(`replyText_${nid}`);
+            if (ta && QUICK_ADMIN_REPLIES[qidx]) ta.value = QUICK_ADMIN_REPLIES[qidx].text;
+          };
+        });
+        body.querySelectorAll("[data-reply-form]").forEach(form => {
+          form.onsubmit = async (e) => {
             e.preventDefault();
-            const phone = form.getAttribute("data-reply-phone");
-            const nid = form.getAttribute("data-reply-nid");
-            const inp = form.querySelector(".notif-reply-input");
-            const replyText = (inp?.value || "").trim();
-            if (!replyText) return;
-
-            const targetUser = state.users.find(u => u.phone === phone);
-            if (!targetUser) {
-              showToast("تعذّر العثور على حساب المستثمر");
-              return;
-            }
-
-            targetUser.messages = Array.isArray(targetUser.messages) ? targetUser.messages : [];
-            targetUser.messages.push({
-              sender: "admin",
-              text: replyText,
-              time: new Date().toLocaleString("ar-SY")
-            });
-
-            const notifObj = state.notifications.find(x => x.id === nid);
-            if (notifObj) notifObj.readByAdmin = true;
-
+            const nid = form.getAttribute("data-reply-form");
+            const notif = state.notifications.find(x => x.id === nid);
+            const targetUser = notif ? state.users.find(u => u.phone === notif.targetPhone) : null;
+            const ta = document.getElementById(`replyText_${nid}`);
+            const txt = (ta?.value || "").trim();
+            if (!targetUser || !txt) return;
+            targetUser.messages.push({ sender: "admin", text: txt, time: new Date().toLocaleString("ar-SY") });
+            notif.readByAdmin = true;
             openReplyNotifId = null;
             await saveState(true);
-            showToast("تم إرسال الرد إلى محادثة المستثمر");
+            showToast("تم إرسال رد الإدارة");
             render();
-          });
+          };
+        });
+        body.querySelectorAll("[data-read]").forEach(btn => {
+          btn.onclick = async () => {
+            const n = state.notifications.find(x => x.id === btn.getAttribute("data-read"));
+            if (n) { n.readByAdmin = true; await saveState(true); render(); }
+          };
+        });
+        body.querySelectorAll("[data-del-notif]").forEach(btn => {
+          btn.onclick = async () => {
+            state.notifications = state.notifications.filter(x => x.id !== btn.getAttribute("data-del-notif"));
+            await saveState(true);
+            render();
+          };
         });
       }
 
       if (activeAdminTab === "referrals") {
+        const rewards = Array.isArray(state.referralRewards) ? state.referralRewards : [];
+        const totalPaid = rewards.reduce((s, r) => s + Number(r.rewardAmountUSDT || 0), 0);
         body.innerHTML = `
           <div class="card">
-            <h3>سجل مكافآت الإحالة (5%)</h3>
+            <div class="row-flex" style="justify-content:space-between;">
+              <div><h3>سجل مكافآت الإحالة (5%)</h3><p>تُصرف مكافأة <strong>5%</strong> بعد تأكيد إيداع المُحيل والمُحال (≥ <strong>${MIN_INVESTMENT_USDT} USDT</strong>) على شبكة BEP20.</p></div>
+              <span class="pill pill-ok">إجمالي المصروف: ${formatMoney(totalPaid)}</span>
+            </div>
             <div class="table-wrap">
               <table>
-                <thead>
-                  <tr>
-                    <th>التاريخ</th>
-                    <th>المُحيل</th>
-                    <th>المستثمر المُحال</th>
-                    <th>قيمة الإيداع</th>
-                    <th>مكافأة 5%</th>
-                    <th>الحالة</th>
-                  </tr>
-                </thead>
+                <thead><tr><th>المُحيل</th><th>المستثمر المُحال</th><th>إيداع المُحال</th><th>مكافأة 5%</th><th>الحالة</th></tr></thead>
                 <tbody>
-                  ${referralRewardsList.length === 0 ? `
-                    <tr><td colspan="6" style="text-align:center; color:var(--muted);">لا توجد مكافآت إحالة مصروفة حتى الآن.</td></tr>
-                  ` : referralRewardsList.map(r => `
+                  ${rewards.length === 0 ? `<tr><td colspan="5" style="text-align:center; color:var(--muted);">لا توجد مكافآت إحالة مصروفة بعد.</td></tr>` : rewards.map(r => `
                     <tr>
-                      <td>${r.createdAt}</td>
-                      <td><strong>${r.referrerName}</strong> <span class="mono" style="color:var(--muted);">(${r.referrerPhone})</span></td>
+                      <td><strong>${r.referrerName}</strong></td>
                       <td>${r.investorName} <span class="mono" style="color:var(--muted);">(${r.investorPhone})</span></td>
                       <td>${formatMoney(r.depositAmountUSDT)}</td>
                       <td><strong style="color:var(--ok);">+${formatMoney(r.rewardAmountUSDT)}</strong></td>
-                      <td><span class="pill pill-ok">${r.status || "مؤكدة"}</span></td>
+                      <td><span class="pill pill-ok">${r.status}</span></td>
                     </tr>
                   `).join("")}
                 </tbody>
@@ -2671,12 +2548,12 @@ async function withdrawProfitsOnly(user, amount) {
           <div class="card">
             <h3>توزيع الأرباح (70% للمستثمرين / 30% للإدارة)</h3>
             <p>إجمالي رؤوس الأموال المعتمدة حالياً: <strong>${formatMoney(totalCap)}</strong></p>
-            <form id="distributeProfitsForm" style="margin-top:12px;">
-              <label for="totalProfitInput">إجمالي الأرباح المراد توزيعها (USDT - BEP20)</label>
+            <form id="distributeProfitsForm" style="margin-top:10px;">
+              <label for="totalProfitInput">إجمالي الربح المراد توزيعه (USDT - BEP20)</label>
               <input type="number" id="totalProfitInput" step="0.01" min="0.01" required />
               <div class="row-flex" style="margin-top:12px;">
-                <button type="submit" class="btn-success" ${totalCap <= 0 || publicUsers.length === 0 ? "disabled" : ""}>اعتماد وتوزيع الأرباح</button>
-                <button type="button" class="btn-ghost" id="toggleAdminShareBtn">${state.hideAdminProfitShare ? "إظهار حصة الإدارة للمستثمرين" : "إخفاء حصة الإدارة عن المستثمرين"}</button>
+                <button type="submit" class="btn-success" ${totalCap <= 0 ? "disabled" : ""}>اعتماد وتوزيع الأرباح</button>
+                <button type="button" class="btn-ghost" id="toggleHideAdminShareBtn">${state.hideAdminProfitShare ? "إظهار حصة الإدارة (30%) للمستثمرين" : "إخفاء حصة الإدارة (30%) عن المستثمرين"}</button>
               </div>
             </form>
           </div>
@@ -2684,56 +2561,33 @@ async function withdrawProfitsOnly(user, amount) {
 
         document.getElementById("distributeProfitsForm")?.addEventListener("submit", async (e) => {
           e.preventDefault();
-          const amount = Number(document.getElementById("totalProfitInput").value);
-          if (isNaN(amount) || amount <= 0) {
-            showToast("أدخل مبلغاً صحيحاً");
-            return;
-          }
-          const capSum = getTotalCapital();
-          if (capSum <= 0) {
-            showToast("لا يوجد رأس مال معتمد للتوزيع");
-            return;
-          }
-
-          const distributablePool = Number((amount * INVESTOR_PROFIT_RATIO).toFixed(2));
-          const adminShareAmt = Number((amount - distributablePool).toFixed(2));
+          const totalProfit = Number(document.getElementById("totalProfitInput").value);
+          if (isNaN(totalProfit) || totalProfit <= 0 || totalCap <= 0) return;
+          const investorsPool = Number((totalProfit * INVESTOR_PROFIT_RATIO).toFixed(2));
+          const adminShare = Number((totalProfit * ADMIN_PROFIT_RATIO).toFixed(2));
           const nowStr = new Date().toLocaleString("ar-SY");
+          const shares = [];
 
-          const shares = publicUsers.map(u => {
-            const uCap = Number(u.capital || 0);
-            const sharePct = (uCap / capSum) * 100;
-            const uGain = Number(((uCap / capSum) * distributablePool).toFixed(2));
-            u.profitsBalance = Number((Number(u.profitsBalance || 0) + uGain).toFixed(2));
+          state.users.forEach(u => {
+            const cap = Number(u.capital || 0);
+            if (cap <= 0) return;
+            const sharePercent = (cap / totalCap) * 100;
+            const amount = Number(((cap / totalCap) * investorsPool).toFixed(2));
+            u.profitsBalance = Number((Number(u.profitsBalance || 0) + amount).toFixed(2));
             u.ledger = u.ledger || [];
-            u.ledger.unshift({
-              id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-              kind: "توزيع أرباح (حصة 70%)",
-              network: "BEP20",
-              amount: uGain,
-              status: "موزّع",
-              time: nowStr
-            });
-            return { phone: u.phone, sharePercent: sharePct, amount: uGain };
+            u.ledger.unshift({ id: "led_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), kind: "توزيع أرباح (حصة 70%)", network: "BEP20", amount, status: "موزّع", time: nowStr });
+            shares.push({ phone: u.phone, sharePercent, amount });
           });
 
-          state.profitDistributions.unshift({
-            id: "dist_" + Date.now(),
-            totalAmount: amount,
-            distributableAmount: distributablePool,
-            adminAmount: adminShareAmt,
-            shares,
-            createdAt: nowStr
-          });
-
+          state.profitDistributions.unshift({ id: "dist_" + Date.now(), totalAmount: totalProfit, investorsPool, adminAmount: adminShare, createdAt: nowStr, shares });
           await saveState(true);
-          showToast(`تم توزيع ${formatMoney(distributablePool)} للمستثمرين وحجز ${formatMoney(adminShareAmt)} للإدارة`);
+          showToast("تم توزيع الأرباح بنجاح");
           render();
         });
 
-        document.getElementById("toggleAdminShareBtn")?.addEventListener("click", async () => {
+        document.getElementById("toggleHideAdminShareBtn")?.addEventListener("click", async () => {
           state.hideAdminProfitShare = !state.hideAdminProfitShare;
           await saveState(true);
-          showToast(state.hideAdminProfitShare ? "تم إخفاء حصة الإدارة عن المستثمرين" : "تم إظهار حصة الإدارة للمستثمرين");
           render();
         });
       }
@@ -2741,35 +2595,33 @@ async function withdrawProfitsOnly(user, amount) {
       if (activeAdminTab === "settings") {
         body.innerHTML = `
           <div class="card">
-            <h3>إعدادات المحفظة والصفقات والمزامنة (BEP20)</h3>
-            <form id="walletSettingsForm">
+            <h3>إعدادات المحفظة والصفقة والمزامنة (BEP20)</h3>
+            <form id="adminSettingsForm">
               <label for="adminWalletInput">عنوان محفظة الإدارة (BEP20)</label>
               <input type="text" id="adminWalletInput" class="mono" value="${state.adminWalletBEP20 || ADMIN_BEP20_WALLET}" required />
-
-              <label for="activeTradeCopyInput">نص الصفقة المنسوخ (مثال: XAU/USD | BUY أو XAU/USD | SELL)</label>
-              <input type="text" id="activeTradeCopyInput" class="mono" value="${state.activeTradeCopyText || "XAU/USD | BUY"}" required />
-
-              <label for="liquidityDeficitSelect">حالة السجل المالي الفعلي (تؤثر على نتيجة الصفقات)</label>
+              <label for="tradeCopyInput">نص الصفقة النشط للنسخ</label>
+              <input type="text" id="tradeCopyInput" class="mono" value="${state.activeTradeCopyText || "XAU/USD | BUY"}" />
+              <label for="liquidityDeficitSelect">حالة السيولة لنتيجة الصفقات</label>
               <select id="liquidityDeficitSelect">
-                <option value="false" ${!state.hasLiquidityDeficit ? "selected" : ""}>طبيعي (ناجحة بعد 30 دقيقة)</option>
-                <option value="true" ${state.hasLiquidityDeficit ? "selected" : ""}>عجز مالي مسجل (خسارة بعد 30 دقيقة)</option>
+                <option value="false" ${!state.hasLiquidityDeficit ? "selected" : ""}>طبيعية (ناجحة)</option>
+                <option value="true" ${state.hasLiquidityDeficit ? "selected" : ""}>عجز مالي (خسارة)</option>
               </select>
-
               <div class="row-flex" style="margin-top:14px;">
                 <button type="submit" class="btn-primary">حفظ ومزامنة</button>
-                <button type="button" class="btn-ghost" id="forceCloudSyncBtn">مزامنة فورية مع السحابة</button>
+                <button type="button" class="btn-ghost" id="forceCloudSyncBtn">مزامنة فورية مع Firestore</button>
               </div>
             </form>
           </div>
         `;
 
-        document.getElementById("walletSettingsForm")?.addEventListener("submit", async (e) => {
+        document.getElementById("adminSettingsForm")?.addEventListener("submit", async (e) => {
           e.preventDefault();
           const w = document.getElementById("adminWalletInput").value.trim();
-          const copyTxt = document.getElementById("activeTradeCopyInput").value.trim();
-          if (!w) return;
-          state.adminWalletBEP20 = w;
-          state.adminWallet = w;
+          const copyTxt = document.getElementById("tradeCopyInput").value.trim();
+          if (w) {
+            state.adminWalletBEP20 = w;
+            state.adminWallet = w;
+          }
           if (copyTxt) state.activeTradeCopyText = copyTxt;
           state.hasLiquidityDeficit = document.getElementById("liquidityDeficitSelect").value === "true";
           await saveState(true);
@@ -2820,8 +2672,7 @@ async function withdrawProfitsOnly(user, amount) {
     "سجل الصفقات",
     "المُحالون عبر رابطك",
     "سجل العمليات والأرباح",
-        "سجل توزيعات الأرباح"
-
+    "سجل توزيعات الأرباح"
   ];
   const openState = new Map();
 
@@ -2902,6 +2753,5 @@ async function withdrawProfitsOnly(user, amount) {
   observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
 })();
 </script>
-
 </body>
 </html>
