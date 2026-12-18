@@ -2728,5 +2728,107 @@ function getMoneyFlowSnapshot(stateOrConfig, generalBalance = 0, activeReferrals
       }
     }
   </script>
+  <script>
+(() => {
+  if (window.__mfRecordToggleInstalled) return;
+  window.__mfRecordToggleInstalled = true;
+
+  const STYLE_ID = "mf-record-toggle-style";
+  if (!document.getElementById(STYLE_ID)) {
+    const style = document.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = `
+      .mf-rec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+      .mf-rec-btn{padding:5px 12px;border-radius:8px;border:1px solid rgba(59,130,246,.5);background:rgba(37,99,235,.18);color:#e5edff;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0}
+      .mf-rec-panel[hidden]{display:none!important}
+    `;
+    document.head.appendChild(style);
+  }
+
+  const TITLES = [
+    "سجل الصفقات",
+    "المُحالون عبر رابطك",
+    "سجل العمليات والأرباح"
+  ];
+  const openState = new Map();
+
+  function getHeadingEl(el) {
+    const text = (el.textContent || "").trim();
+    if (!TITLES.some(t => text.startsWith(t))) return null;
+    if (el.children.length > 0) return null;
+    if (text.length > 60) return null;
+    return el;
+  }
+
+  function wrapSection(heading) {
+    if (!heading || heading.dataset.mfWrapped === "1") return;
+    const card = heading.closest(".card, .box, .panel, section, article") || heading.parentElement;
+    if (!card) return;
+
+    const key = TITLES.find(t => heading.textContent.trim().startsWith(t)) || heading.textContent.trim();
+    const siblings = [];
+    let cur = heading.nextElementSibling;
+    while (cur) {
+      siblings.push(cur);
+      cur = cur.nextElementSibling;
+    }
+    if (!siblings.length) return;
+
+    const headWrap = document.createElement("div");
+    headWrap.className = "mf-rec-head";
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "mf-rec-btn";
+
+    const panel = document.createElement("div");
+    panel.className = "mf-rec-panel";
+    panel.dataset.mfKey = key;
+    siblings.forEach(node => panel.appendChild(node));
+
+    const isOpen = openState.get(key) === true;
+    panel.hidden = !isOpen;
+    btn.textContent = isOpen ? "إخفاء" : "عرض";
+
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const nextOpen = panel.hidden;
+      openState.set(key, nextOpen);
+      document.querySelectorAll(`.mf-rec-panel[data-mf-key="${CSS.escape(key)}"]`).forEach(p => {
+        p.hidden = !nextOpen;
+        const b = p.previousElementSibling?.querySelector(".mf-rec-btn");
+        if (b) b.textContent = nextOpen ? "إخفاء" : "عرض";
+      });
+    });
+
+    heading.parentNode.insertBefore(headWrap, heading);
+    headWrap.appendChild(heading);
+    headWrap.appendChild(btn);
+    headWrap.after(panel);
+    heading.dataset.mfWrapped = "1";
+  }
+
+  function scanAndWrap() {
+    const candidates = document.querySelectorAll("h1,h2,h3,h4,h5,h6,div,span,p,strong,b");
+    candidates.forEach(el => {
+      const h = getHeadingEl(el);
+      if (h) wrapSection(h);
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", scanAndWrap);
+  } else {
+    scanAndWrap();
+  }
+
+  const observer = new MutationObserver(() => {
+    scanAndWrap();
+  });
+  observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+
 </body>
 </html>
